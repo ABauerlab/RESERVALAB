@@ -422,3 +422,33 @@ métricas de conversão, análise de atendimentos antigos.
   confirmação (nó "Dominio oficial (teggly.com.br)") e prompt do Instagram.
 - Liga/desliga da IA testado no banco: desligada não grava nem responde; ao religar, a próxima
   mensagem é gravada e coletada normalmente (`ia_buffer_add` + `ia_buffer_coletar`).
+
+## Correções de 06/12/2026 (IA parada, horário, reserva pelo agente)
+
+Migration `supabase/migrations/20261206120000_iracema_fora_horario_agente_reserva_cozinha.sql`.
+
+- **Causa do silêncio (30/11 a 06/12):** a chave geral da IA (`ia_agente_config.whatsapp_ativo`)
+  ficou desligada no painel desde 30/11 17h17. O nó "Registrar mensagem (buffer)" descartava toda
+  mensagem sem erro e sem aviso (execuções "sucesso" de ~0,05 s). Religada pelo dono em 06/12.
+  Para não repetir: no ramo falso de "IA ligada e mensagem nova?" há agora **IA desligada: checar
+  alerta → Alertar IA desligada? → Avisar dono: IA desligada** (no máximo 1 aviso por hora, só
+  quando a chave GERAL está desligada; pausa por conversa não avisa). Função `ia_alerta_ia_desligada`.
+- **Reserva fora do horário:** `criar_reserva` rejeita (`FORA_DO_HORARIO`) qualquer tipo que não
+  seja `evento` depois do horário-limite do dia. Evento fora do horário continua entrando como
+  "Evento - A negociar" com confirmação manual (nunca confirma sozinho nem manda mensagem de
+  confirmação). Dentro do horário vale qualquer quantidade.
+- **Agente cria reserva:** nova ferramenta **Criar reserva (sistema)** (`agente_criar_reserva`) ligada
+  ao agente (agora 9 ferramentas `ai_tool`). Cria e confirma mesa/aniversário dentro do horário;
+  evento/casamento devolvem `PRECISA_EQUIPE`; não duplica reserva do mesmo telefone na mesma data.
+  `agente_alterar_reserva` não exige mais equipe só por passar de 30 pessoas.
+- **Roteiro de evento (base seção 9 e prompt):** menos de 50 pessoas = reserva normal; 50 ou mais
+  querendo fechar a casa = pacotes + contato da Simone, sem criar nem confirmar reserva.
+- **Cozinha:** fecha 1h antes do fim do funcionamento (seg a sex 14h, sábado 18h, domingo 16h).
+  Substituiu a linha "almoço 12h às 15h" da seção 2.
+- **08/12/2026:** funciona com horário de domingo (12h às 17h, cozinha até 16h, último horário de
+  reserva 14h em `horarios_especiais`) e prato de terça. Bloco na seção 23 sai sozinho depois da data.
+- Prompt: link de acompanhamento ainda apontava para `teggly.bauerlab.com.br`; agora `teggly.com.br`.
+- **Reconfirmação** (`dDPeaXwp0zAOXxw9`): `reservas_para_reconfirmacao_grande` ignora reserva com
+  `confirmacao_manual_necessaria` (não pede "SIM" de reserva em negociação).
+- Pendente fora do n8n: credencial "Google Drive account" do workflow "Teggly IG - Carga do calendario
+  no Postiz" (`s0nf3XHeuw5lgjgv`) expirou e falha de hora em hora; reconectar no n8n.

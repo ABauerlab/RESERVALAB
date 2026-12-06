@@ -14,6 +14,11 @@ describe("mensagemErroReserva", () => {
       /Não encontramos/,
     );
   });
+  it("explica reserva fora do horario", () => {
+    expect(mensagemErroReserva({ message: "FORA_DO_HORARIO: reserva so ate as 16:00" }, "x")).toMatch(
+      /fora do funcionamento/,
+    );
+  });
   it("usa o padrao para erros desconhecidos", () => {
     expect(mensagemErroReserva(new Error("boom"), "Padrão")).toBe("Padrão");
     expect(mensagemErroReserva(null, "Padrão")).toBe("Padrão");

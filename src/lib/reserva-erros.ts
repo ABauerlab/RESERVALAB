@@ -7,6 +7,8 @@ export function mensagemErroReserva(erro: unknown, padrao: string): string {
     typeof erro === "object" && erro !== null && "message" in erro
       ? String((erro as { message: unknown }).message)
       : "";
+  if (msg.includes("FORA_DO_HORARIO"))
+    return "Esse horário está fora do funcionamento da casa. Para reservas fora do horário, use a opção de evento.";
   if (msg.includes("Capacidade")) return "Esse dia ou horário está lotado. Escolha outro.";
   if (msg.includes("indisponivel"))
     return "Essa data ou horário não está disponível. Escolha outro.";
