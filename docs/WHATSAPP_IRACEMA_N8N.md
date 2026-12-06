@@ -452,3 +452,7 @@ Migration `supabase/migrations/20261206120000_iracema_fora_horario_agente_reserv
   `confirmacao_manual_necessaria` (não pede "SIM" de reserva em negociação).
 - Pendente fora do n8n: credencial "Google Drive account" do workflow "Teggly IG - Carga do calendario
   no Postiz" (`s0nf3XHeuw5lgjgv`) expirou e falha de hora em hora; reconectar no n8n.
+- **Trava de reserva grande removida (06/12/2026):** `criar_reserva` não recusa mais reserva de mais de
+  50 pessoas por já haver outra no mesmo horário (nem o contrário). Migration
+  `20261206140000_iracema_remove_trava_reserva_grande.sql`. Com 50+ pessoas a Dona Iracema pergunta se é
+  casa fechada (evento, Simone) ou só mesa (reserva comum feita por ela).
