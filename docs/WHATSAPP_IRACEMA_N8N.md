@@ -438,13 +438,20 @@ métricas de conversão, análise de atendimentos antigos.
   telefone ia formatado, sem DDI. O nó "Montar mensagem" agora devolve só dígitos com prefixo 55 e o
   envio usa `$json.telefone`. Falhas de envio ficam em `solicitacoes_confirmacao_manual.erro`.
 
-## Plano B quando o agente falha (09/12/2026)
+## Agente sem responder: causa e correção (09/12/2026)
 
-Em 08/12 o agente deixou 5 clientes sem resposta: o Gemini flash-lite devolvia "function call" sem
-chamada válida, o agente repetia 10 vezes e estourava `Max iterations (10)` (mensagens curtas e
-ambíguas, como "Olá, quero fazer uma reserva!" e "12/01"). Agora, no nó **Dona Iracema (Agente)**:
-`retryOnFail` (2 tentativas), `maxIterations = 6` e `onError = continueErrorOutput`. A saída de erro
-vai para **Plano B (agente falhou)**, que responde um texto fixo ao cliente ("já passei para a nossa
-equipe") e para **Avisar dono: agente falhou**, que manda o telefone e a mensagem ao WhatsApp do dono.
-Invariante: a saída 1 do agente deve estar ligada a "Plano B (agente falhou)". Se os alertas
-continuarem frequentes, trocar o modelo do nó "Google Gemini Chat Model" por um mais forte.
+Em 08/12 o agente deixou clientes sem resposta (mensagens como "Olá, quero fazer uma reserva!" e
+"12/01"). **Causa real**: a memória (`n8n_chat_histories_iracema`) guardava os rastros de ferramenta
+(mensagem `ai` com `tool_calls` e mensagem `tool`, com assinaturas do Gemini). A janela de 10
+mensagens corta esses pares ao meio e o Gemini responde 400 ("function call turn comes immediately
+after a user turn or after a function response turn"); o agente repetia até `Max iterations`.
+**Correção**: trigger `ia_chat_sem_rastro` nas duas tabelas de memória (WhatsApp e Instagram) descarta
+mensagens `tool` e `ai` com `tool_calls`; a memória guarda só as falas. Migration
+`20261209150000`. Se o erro 400 voltar, conferir se o trigger existe. Modelo do nó "Google Gemini
+Chat Model" segue `models/gemini-3.5-flash-lite`: testado com os casos que falhavam, sem Plano B.
+
+**Plano B** (rede de segurança): no nó **Dona Iracema (Agente)**, `retryOnFail` (2 tentativas),
+`maxIterations = 6` e `onError = continueErrorOutput`. A saída de erro vai para **Plano B (agente
+falhou)**, que responde um texto fixo ao cliente ("já passei para a nossa equipe") e para **Avisar
+dono: agente falhou**, que manda telefone e mensagem ao WhatsApp do dono. Invariante: a saída 1 do
+agente deve estar ligada a "Plano B (agente falhou)". Aviso de falha recebido = responder à mão.
