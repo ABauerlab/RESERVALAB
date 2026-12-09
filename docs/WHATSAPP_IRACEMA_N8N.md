@@ -437,3 +437,14 @@ métricas de conversão, análise de atendimentos antigos.
 - **Solicitar confirmação manual** (`XN2bTbvPO9B3o3FH`): o envio falhava com `exists:false` porque o
   telefone ia formatado, sem DDI. O nó "Montar mensagem" agora devolve só dígitos com prefixo 55 e o
   envio usa `$json.telefone`. Falhas de envio ficam em `solicitacoes_confirmacao_manual.erro`.
+
+## Plano B quando o agente falha (09/12/2026)
+
+Em 08/12 o agente deixou 5 clientes sem resposta: o Gemini flash-lite devolvia "function call" sem
+chamada válida, o agente repetia 10 vezes e estourava `Max iterations (10)` (mensagens curtas e
+ambíguas, como "Olá, quero fazer uma reserva!" e "12/01"). Agora, no nó **Dona Iracema (Agente)**:
+`retryOnFail` (2 tentativas), `maxIterations = 6` e `onError = continueErrorOutput`. A saída de erro
+vai para **Plano B (agente falhou)**, que responde um texto fixo ao cliente ("já passei para a nossa
+equipe") e para **Avisar dono: agente falhou**, que manda o telefone e a mensagem ao WhatsApp do dono.
+Invariante: a saída 1 do agente deve estar ligada a "Plano B (agente falhou)". Se os alertas
+continuarem frequentes, trocar o modelo do nó "Google Gemini Chat Model" por um mais forte.
