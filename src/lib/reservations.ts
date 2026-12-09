@@ -148,6 +148,24 @@ function slots(inicio: string, fim: string, stepMin = 30): string[] {
 }
 
 /**
+ * Verdadeiro se o horário cai numa faixa bloqueada da data (bloqueio com hora de início e/fim, ex.:
+ * intervalo entre o almoço e o bar). Bloqueio de dia inteiro não entra aqui: a tela trata à parte.
+ */
+export function faixaBloqueada(
+  bloqueios: { data: string; hora_inicio?: string | null; hora_fim?: string | null }[],
+  dataIso: string,
+  horario: string,
+): boolean {
+  return bloqueios.some((b) => {
+    if (b.data !== dataIso) return false;
+    if (!b.hora_inicio && !b.hora_fim) return false;
+    const ini = (b.hora_inicio ?? "00:00").slice(0, 5);
+    const fim = (b.hora_fim ?? "23:59").slice(0, 5);
+    return horario >= ini && horario <= fim;
+  });
+}
+
+/**
  * Corte configurável por empresa do último horário aceito (seg-sex / sáb-dom).
  * `sabado`, quando preenchido, vale só para sábados e substitui `fimDeSemana` nesse dia, inclusive
  * para estender a janela além das 17h.
@@ -170,12 +188,17 @@ export type HorarioLimites = {
  *
  * `feriado` faz a data ser tratada como fim de semana (mesma janela e mesmo
  * horário-limite), independente do dia da semana em que ela realmente cai.
+ *
+ * `limiteEspecial` é o horário-limite cadastrado para essa data específica (tabela
+ * `horarios_especiais`, ex.: sexta com bar à noite). Quando existe, substitui o limite normal do
+ * dia, inclusive o de sábado, e pode passar das 17h.
  */
 export function horariosDisponiveis(
   dataIso: string,
   quantidade: number,
   limites?: HorarioLimites,
   feriado?: boolean,
+  limiteEspecial?: string | null,
 ): string[] {
   if (!dataIso) return [];
   const [y, m, d] = dataIso.split("-").map(Number);
@@ -185,6 +208,8 @@ export function horariosDisponiveis(
   const fimPadrao = fimDeSemana ? "17:00" : "15:00";
 
   if (quantidade <= 30) {
+    const especial = limiteEspecial?.slice(0, 5);
+    if (especial) return slots(fimDeSemana ? "12:00" : "11:00", especial);
     const limiteSabado = dia === 6 ? limites?.sabado?.slice(0, 5) : undefined;
     if (limiteSabado) return slots("12:00", limiteSabado);
     const limite = (fimDeSemana ? limites?.fimDeSemana : limites?.semana)?.slice(0, 5);

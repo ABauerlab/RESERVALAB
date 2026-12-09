@@ -3,6 +3,7 @@ import {
   formatData,
   formatHorario,
   formatTelefone,
+  faixaBloqueada,
   horariosDisponiveis,
   telefoneToWhatsApp,
   telefoneValido,
@@ -232,5 +233,27 @@ describe("horariosDisponiveis", () => {
     const semFeriado = horariosDisponiveis("2026-08-15", 4); // sábado
     const comFeriado = horariosDisponiveis("2026-08-15", 4, undefined, true);
     expect(comFeriado).toEqual(semFeriado);
+  });
+});
+
+describe("horário especial e faixa bloqueada", () => {
+  it("horário especial substitui o limite normal e passa das 17h", () => {
+    const slots = horariosDisponiveis("2026-12-11", 4, { semana: "13:00" }, false, "22:00:00"); // sexta
+    expect(slots[0]).toBe("11:00");
+    expect(slots).toContain("19:30");
+    expect(slots[slots.length - 1]).toBe("22:00");
+  });
+
+  it("sem horário especial mantém o limite normal", () => {
+    const slots = horariosDisponiveis("2026-12-11", 4, { semana: "13:00" });
+    expect(slots[slots.length - 1]).toBe("13:00");
+  });
+
+  it("faixaBloqueada só vale para a data e a faixa de horas do bloqueio", () => {
+    const b = [{ data: "2026-12-11", hora_inicio: "15:30:00", hora_fim: "17:59:00" }];
+    expect(faixaBloqueada(b, "2026-12-11", "16:00")).toBe(true);
+    expect(faixaBloqueada(b, "2026-12-11", "18:00")).toBe(false);
+    expect(faixaBloqueada(b, "2026-12-12", "16:00")).toBe(false);
+    expect(faixaBloqueada([{ data: "2026-12-11" }], "2026-12-11", "16:00")).toBe(false);
   });
 });
