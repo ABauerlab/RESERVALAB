@@ -422,3 +422,18 @@ métricas de conversão, análise de atendimentos antigos.
   confirmação (nó "Dominio oficial (teggly.com.br)") e prompt do Instagram.
 - Liga/desliga da IA testado no banco: desligada não grava nem responde; ao religar, a próxima
   mensagem é gravada e coletada normalmente (`ia_buffer_add` + `ia_buffer_coletar`).
+
+## Atualizações de 09/12/2026
+
+- **Base de conhecimento** (WhatsApp e Instagram leem a mesma `ia_base_conhecimento`): a seção 23 traz
+  a agenda de 09/12/2026 a 05/01/2027 (sexta 11/12 com bar à noite, sábados 12/12 e 19/12 com Sergim,
+  quarta 23/12 até 19h, fechado de 24/12 a 03/01, volta 04/01, samba fixo aos sábados em 2027 a
+  partir de 09/01). Nova seção 24 com regras de resposta (não informar quantas pessoas já reservaram,
+  dizer "no Santa Tereza", link de reservas e contato de eventos e grupos, WhatsApp (31) 98270-7732,
+  também na seção 22). Migration `20261209130000`. Remover os itens datados (11/12 e 23/12) depois.
+- **Alterar reserva (sistema)**: `agente_alterar_reserva` grava na observação uma linha
+  "[ALTERADO via WhatsApp em dd/mm hh:mm: ... antes -> depois. Vale o pedido mais recente...]" para a
+  operação não se guiar por observação antiga (ex.: "mesa lateral"). Migration `20261209120000`.
+- **Solicitar confirmação manual** (`XN2bTbvPO9B3o3FH`): o envio falhava com `exists:false` porque o
+  telefone ia formatado, sem DDI. O nó "Montar mensagem" agora devolve só dígitos com prefixo 55 e o
+  envio usa `$json.telefone`. Falhas de envio ficam em `solicitacoes_confirmacao_manual.erro`.
