@@ -1120,6 +1120,13 @@ export type Database = {
       }
       base_conhecimento_do_tenant: { Args: { _slug: string }; Returns: string }
       base_conhecimento_final: { Args: { _slug: string }; Returns: string }
+      horarios_especiais_do_tenant: {
+        Args: { _slug: string }
+        Returns: {
+          data: string
+          horario_limite: string
+        }[]
+      }
       bloqueios_do_tenant: {
         Args: { _slug: string }
         Returns: {

@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
   TIPO_LABEL,
+  faixaBloqueada,
   formatTelefone,
   horariosDisponiveis,
   telefoneValido,
@@ -106,6 +107,16 @@ function ReservarPage() {
     },
   });
 
+  const especiaisQ = useQuery({
+    queryKey: ["horarios-especiais", slug],
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("horarios_especiais_do_tenant", { _slug: slug });
+      if (error) throw error;
+      return (data ?? []) as { data: string; horario_limite: string }[];
+    },
+  });
+
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
   const [telefoneTocado, setTelefoneTocado] = useState(false);
@@ -144,6 +155,11 @@ function ReservarPage() {
     [feriadosQ.data, data],
   );
 
+  const limiteEspecialDoDia = useMemo(
+    () => (especiaisQ.data ?? []).find((e) => e.data === data)?.horario_limite ?? null,
+    [especiaisQ.data, data],
+  );
+
   const horariosOpcoes = useMemo(
     () =>
       precisaHorario
@@ -156,7 +172,10 @@ function ReservarPage() {
               sabado: tenantQ.data?.horario_limite_sabado,
             },
             ehFeriado,
-          ).filter((h) => cabeNaCasa(capacidade, h, quantidade).ok)
+            limiteEspecialDoDia,
+          )
+            .filter((h) => cabeNaCasa(capacidade, h, quantidade).ok)
+            .filter((h) => !faixaBloqueada(bloqueiosQ.data ?? [], data, h))
         : [],
     [
       precisaHorario,
@@ -167,6 +186,8 @@ function ReservarPage() {
       tenantQ.data?.horario_limite_fim_semana,
       tenantQ.data?.horario_limite_sabado,
       ehFeriado,
+      limiteEspecialDoDia,
+      bloqueiosQ.data,
     ],
   );
 
