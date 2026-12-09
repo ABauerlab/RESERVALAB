@@ -7,6 +7,7 @@ import { ArrowLeft, Loader2, Search, X } from "lucide-react";
 import { IconeWhatsApp } from "@/components/brand/BrandIcons";
 
 import { ItemDetalhe } from "@/components/cardapio/ItemDetalhe";
+import { CartaoVitrine } from "@/components/cardapio/CartaoVitrine";
 import { PedidoSheet } from "@/components/cardapio/PedidoSheet";
 import {
   adicionarAoPedido,
@@ -388,10 +389,31 @@ function CardapioPublicoPage() {
             <section key={c.id} id={`cat-${c.id}`} className="scroll-mt-28">
               <h2 className="text-xl font-extrabold tracking-tight text-foreground">{c.nome}</h2>
               {c.descricao && <p className="mt-1 text-sm text-muted-foreground">{c.descricao}</p>}
-              <ul className={GRADE[layout]}>
+              <ul
+                className={catalogo ? "mt-4 grid grid-cols-2 gap-3 md:grid-cols-3" : GRADE[layout]}
+              >
                 {c.itens.map((i, n) => (
-                  <li key={i.id} className={layout === "cards" ? "min-w-0" : undefined}>
-                    {cartao(i, ci === 0 ? n : 99, misto)}
+                  <li key={i.id} className={layout === "cards" || catalogo ? "min-w-0" : undefined}>
+                    {catalogo ? (
+                      <CartaoVitrine
+                        item={i}
+                        qtd={pedido.find((p) => p.id === i.id)?.qtd ?? 0}
+                        onAbrir={abrirItem}
+                        onMais={(it) =>
+                          atualizar((p) =>
+                            adicionarAoPedido(p, {
+                              id: it.id,
+                              nome: it.nome,
+                              preco_centavos: it.preco_centavos,
+                            }),
+                          )
+                        }
+                        onMenos={(id) => atualizar((p) => alterarQtd(p, id, -1))}
+                        prioridade={ci === 0 && n < 4}
+                      />
+                    ) : (
+                      cartao(i, ci === 0 ? n : 99, misto)
+                    )}
                   </li>
                 ))}
               </ul>
