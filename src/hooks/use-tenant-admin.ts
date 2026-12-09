@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { getTenantBySlug, type Tenant } from "@/lib/tenant";
+import { CATALOGO_ROTAS } from "@/components/admin/nav-items";
 
 export type TenantAdminState = {
   ready: boolean;
@@ -70,6 +71,15 @@ export function useTenantAdmin(
         await supabase.auth.signOut();
         navigate({ to: "/$slug/admin/login", params: { slug } });
         return;
+      }
+
+      // Vitrine: so Produtos e Ajustes. Reservas, agenda e demais telas voltam para os produtos.
+      if (tenant.modo_catalogo && !isSuper) {
+        const parte = window.location.pathname.split("/").filter(Boolean)[2] ?? "";
+        if (!(CATALOGO_ROTAS as readonly string[]).includes(parte)) {
+          navigate({ to: "/$slug/admin/cardapio", params: { slug }, replace: true });
+          return;
+        }
       }
 
       setState({ ready: true, tenant, userId: user.id, isSuper: isSuper === true });

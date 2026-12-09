@@ -120,3 +120,11 @@ export const MORE_ITEMS: NavItem[] = [
   NAV_SUGESTOES,
   NAV_AJUSTES,
 ];
+
+/** Empresa em modo catalogo (vitrine): so produtos e ajustes, sem reservas nem agenda. */
+export const NAV_PRODUTOS: NavItem = { ...NAV_CARDAPIO, label: "Produtos" };
+export const CATALOGO_ROTAS = ["cardapio", "configuracoes", "trocar-senha", "login"] as const;
+export const CATALOGO_SIDEBAR_GROUPS: NavItem[][] = [[NAV_PRODUTOS]];
+export const CATALOGO_SIDEBAR_FOOTER: NavItem[] = [NAV_AJUSTES];
+export const CATALOGO_BOTTOM_ITEMS: NavItem[] = [NAV_PRODUTOS, NAV_AJUSTES];
+export const CATALOGO_MORE_ITEMS: NavItem[] = [];

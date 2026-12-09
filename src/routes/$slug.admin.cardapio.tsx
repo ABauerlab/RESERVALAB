@@ -384,8 +384,12 @@ function CardapioAdminPage() {
       <div className="mx-auto max-w-[1180px] px-5 pb-10 pt-6">
         <PageHeader
           eyebrow={publicado ? "Publicado" : "Rascunho, não publicado"}
-          title="Cardápio"
-          description="Categorias, itens e preços. O cardápio é independente da reserva: o cliente vê só o que você publicar."
+          title={admin.tenant?.modo_catalogo ? "Produtos" : "Cardápio"}
+          description={
+            admin.tenant?.modo_catalogo
+              ? "Categorias, produtos, fotos e preços. O cliente vê só o que você publicar e pede pelo seu WhatsApp."
+              : "Categorias, itens e preços. O cardápio é independente da reserva: o cliente vê só o que você publicar."
+          }
           actions={
             <Button
               onClick={() => setCatForm({ nome: "", descricao: "" })}

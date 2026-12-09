@@ -7,6 +7,14 @@ import { ArrowLeft, Loader2, Search, X } from "lucide-react";
 import { IconeWhatsApp } from "@/components/brand/BrandIcons";
 
 import { ItemDetalhe } from "@/components/cardapio/ItemDetalhe";
+import { PedidoSheet } from "@/components/cardapio/PedidoSheet";
+import {
+  adicionarAoPedido,
+  alterarQtd,
+  linkWhatsAppPedidoCompleto,
+  totalItens,
+  usePedido,
+} from "@/lib/carrinho";
 import { Foto, ItemDoCardapio, SeloDestaque } from "@/components/cardapio/ItemCardapio";
 import { ehLayout, layoutEfetivo, type LayoutCardapio } from "@/lib/cardapio-layout";
 
@@ -90,6 +98,8 @@ function CardapioPublicoPage() {
     staleTime: previa ? 0 : 60_000,
   });
 
+  const { pedido, atualizar } = usePedido(slug);
+  const [pedidoAberto, setPedidoAberto] = useState(false);
   const [busca, setBusca] = useState("");
   const [ativa, setAtiva] = useState<string | null>(null);
   // A previa e so do admin: nunca deve ser indexada.
@@ -390,16 +400,53 @@ function CardapioPublicoPage() {
         })}
       </div>
 
+      {catalogo && (
+        <PedidoSheet
+          aberto={pedidoAberto && pedido.length > 0}
+          onFechar={() => setPedidoAberto(false)}
+          pedido={pedido}
+          onAlterar={(id, d) => atualizar((p) => alterarQtd(p, id, d))}
+          onLimpar={() => atualizar(() => [])}
+          enviarHref={linkWhatsAppPedidoCompleto(cardapio!.whatsapp!, nome, pedido)}
+        />
+      )}
       <ItemDetalhe
         item={aberto?.item ?? null}
         categoria={aberto?.categoria}
         onFechar={fecharItem}
         pedirHref={aberto ? pedirItem(aberto.item) : null}
+        onAdicionar={
+          catalogo && aberto
+            ? (qtd) => {
+                atualizar((p) =>
+                  adicionarAoPedido(
+                    p,
+                    {
+                      id: aberto.item.id,
+                      nome: aberto.item.nome,
+                      preco_centavos: aberto.item.preco_centavos,
+                    },
+                    qtd,
+                  ),
+                );
+                fecharItem();
+              }
+            : undefined
+        }
       />
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-5 py-3 backdrop-blur safe-bottom">
         <div className="mx-auto max-w-xl">
-          {pedirGeral ? (
+          {catalogo && pedido.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setPedidoAberto(true)}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#1FA855] text-[15px] font-semibold text-white hover:bg-[#188a45]"
+            >
+              <IconeWhatsApp className="h-5 w-5" /> Ver pedido ({totalItens(pedido)}{" "}
+              {totalItens(pedido) === 1 ? "item" : "itens"})
+            </button>
+          ) : pedirGeral ? (
             <a
               href={pedirGeral}
               target="_blank"
