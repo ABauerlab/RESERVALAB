@@ -1007,6 +1007,7 @@ export type Database = {
           mensagem_cancelamento: string | null
           mensagem_confirmacao: string | null
           mensagem_reconfirmacao: string | null
+          modo_catalogo: boolean
           nome: string
           observacao_area: string | null
           pixel_facebook_id: string | null
@@ -1032,6 +1033,7 @@ export type Database = {
           mensagem_cancelamento?: string | null
           mensagem_confirmacao?: string | null
           mensagem_reconfirmacao?: string | null
+          modo_catalogo?: boolean
           nome: string
           observacao_area?: string | null
           pixel_facebook_id?: string | null
@@ -1057,6 +1059,7 @@ export type Database = {
           mensagem_cancelamento?: string | null
           mensagem_confirmacao?: string | null
           mensagem_reconfirmacao?: string | null
+          modo_catalogo?: boolean
           nome?: string
           observacao_area?: string | null
           pixel_facebook_id?: string | null

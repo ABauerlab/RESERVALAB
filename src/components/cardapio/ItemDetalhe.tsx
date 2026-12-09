@@ -1,5 +1,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Maximize2, X } from "lucide-react";
+
+import { IconeWhatsApp } from "@/components/brand/BrandIcons";
 import { useState } from "react";
 
 import { formatPreco, type ItemCardapio } from "@/lib/cardapio";
@@ -13,10 +15,13 @@ export function ItemDetalhe({
   item,
   categoria,
   onFechar,
+  pedirHref,
 }: {
   item: ItemCardapio | null;
   categoria?: string;
   onFechar: () => void;
+  /** Modo catalogo: link do WhatsApp com a mensagem pronta deste item. */
+  pedirHref?: string | null;
 }) {
   const [ampliada, setAmpliada] = useState(false);
   const preco = item ? formatPreco(item.preco_centavos) : null;
@@ -77,6 +82,18 @@ export function ItemDetalhe({
                     )}
                   </div>
                 </div>
+                {pedirHref && (
+                  <div className="border-t border-border bg-card p-4">
+                    <a
+                      href={pedirHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#1FA855] text-[15px] font-semibold text-white hover:bg-[#188a45] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30"
+                    >
+                      <IconeWhatsApp className="h-5 w-5" /> Pedir pelo WhatsApp
+                    </a>
+                  </div>
+                )}
                 <DialogPrimitive.Close
                   aria-label="Fechar"
                   className="absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-card/90 text-foreground shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30"

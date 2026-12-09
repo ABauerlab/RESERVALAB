@@ -27,6 +27,11 @@ export type CardapioPublico = {
   nome: string;
   /** Layout escolhido (lista, cards, galeria, compacto). Ausente/nulo: o sistema sugere. */
   layout?: string | null;
+  /** Vitrine: em vez de "Reservar mesa", cada item leva ao WhatsApp da casa. */
+  modo_catalogo?: boolean;
+  /** WhatsApp (so digitos, com DDI) da casa. So vem preenchido no modo catalogo. */
+  whatsapp?: string | null;
+  mostrar_precos?: boolean;
   categorias: CategoriaCardapio[];
 };
 
@@ -64,6 +69,7 @@ export type PerfilRow = {
   hub_selo?: string | null;
   hub_mapa_url?: string | null;
   cardapio_layout?: string | null;
+  catalogo_mostrar_precos?: boolean;
 };
 
 // As tabelas novas ainda nao estao em `types.ts` (arquivo gerado). Cliente sem tipos de tabela,
@@ -101,6 +107,7 @@ export async function fetchCardapioPublico(slug: string): Promise<CardapioPublic
 export async function fetchCardapioPrevia(
   tenantId: string,
   nome: string,
+  catalogo?: { modo_catalogo?: boolean; whatsapp?: string | null },
 ): Promise<CardapioPublico | null> {
   const [cats, itens, perfil] = await Promise.all([
     fetchCategorias(tenantId),
@@ -108,6 +115,7 @@ export async function fetchCardapioPrevia(
     fetchPerfil(tenantId),
   ]);
   if (cats.error || itens.error) throw new Error((cats.error ?? itens.error)!.message);
+  const mostrarPrecos = perfil.data?.catalogo_mostrar_precos !== false;
   const categorias = (cats.data ?? [])
     .filter((c) => c.ativo)
     .map((c) => ({
@@ -120,13 +128,20 @@ export async function fetchCardapioPrevia(
           id: i.id,
           nome: i.nome,
           descricao: i.descricao,
-          preco_centavos: i.preco_centavos,
+          preco_centavos: mostrarPrecos ? i.preco_centavos : null,
           imagem_url: i.imagem_url,
           destaque: i.destaque === true,
         })),
     }));
   return categorias.length > 0
-    ? { nome, layout: perfil.data?.cardapio_layout ?? null, categorias }
+    ? {
+        nome,
+        layout: perfil.data?.cardapio_layout ?? null,
+        modo_catalogo: catalogo?.modo_catalogo === true,
+        whatsapp: catalogo?.modo_catalogo ? (catalogo.whatsapp ?? null) : null,
+        mostrar_precos: mostrarPrecos,
+        categorias,
+      }
     : null;
 }
 
@@ -238,4 +253,21 @@ export function filtrarCardapio(
       itens: c.itens.filter((i) => normalizar(`${i.nome} ${i.descricao ?? ""}`).includes(t)),
     }))
     .filter((c) => c.itens.length > 0);
+}
+
+/**
+ * Link do WhatsApp da casa com a mensagem pronta do pedido. Sem `item`, e uma conversa geral
+ * ("quero ver o catalogo"). O preco so entra na mensagem quando ele aparece para o cliente.
+ */
+export function linkWhatsAppPedido(
+  whatsapp: string,
+  casa: string,
+  item?: { nome: string; preco_centavos?: number | null },
+): string {
+  const numero = whatsapp.replace(/\D/g, "");
+  const preco = item ? formatPreco(item.preco_centavos) : null;
+  const texto = item
+    ? `Olá, ${casa}! Vi o *${item.nome}*${preco ? ` (${preco})` : ""} no seu catálogo e gostaria de fazer um pedido. Pode me ajudar?`
+    : `Olá, ${casa}! Vi o seu catálogo e gostaria de fazer um pedido. Pode me ajudar?`;
+  return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 }

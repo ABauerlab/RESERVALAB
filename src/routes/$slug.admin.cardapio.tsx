@@ -189,6 +189,22 @@ function CardapioAdminPage() {
     onError: falha("Não foi possível alterar a publicação."),
   });
 
+  const mostrarPrecos = perfilQ.data?.catalogo_mostrar_precos !== false;
+  const salvarMostrarPrecos = useMutation({
+    mutationFn: async (valor: boolean) => {
+      const { error } = await tabela("tenant_perfil").upsert(
+        { tenant_id: tenantId!, catalogo_mostrar_precos: valor },
+        { onConflict: "tenant_id" },
+      );
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: (_d, valor) => {
+      toast.success(valor ? "Preços visíveis para o cliente." : "Preços ocultos para o cliente.");
+      invalidar();
+    },
+    onError: falha("Não foi possível alterar a exibição dos preços."),
+  });
+
   const salvarLayout = useMutation({
     mutationFn: async (layout: LayoutCardapio | null) => {
       const { error } = await tabela("tenant_perfil").upsert(
@@ -742,6 +758,27 @@ function CardapioAdminPage() {
                       <ExternalLink className="h-4 w-4" />{" "}
                       {publicado ? "Ver página" : "Pré-visualizar"}
                     </a>
+                  </div>
+                </section>
+                <section className="rounded-xl border border-border bg-card p-4">
+                  <div className="flex items-center gap-3">
+                    <Switch
+                      id="mostrar-precos"
+                      checked={mostrarPrecos}
+                      disabled={perfilQ.isLoading || salvarMostrarPrecos.isPending}
+                      onCheckedChange={(v) => salvarMostrarPrecos.mutate(v)}
+                      aria-label="Mostrar preços para o cliente"
+                    />
+                    <div>
+                      <Label htmlFor="mostrar-precos" className="text-sm font-semibold">
+                        {mostrarPrecos ? "Preços visíveis" : "Preços ocultos"}
+                      </Label>
+                      <p className="text-xs text-muted-foreground">
+                        {mostrarPrecos
+                          ? "O cliente vê o preço de cada item que tiver valor."
+                          : "O cliente não vê preços (combine o valor pelo WhatsApp). Os valores cadastrados ficam guardados."}
+                      </p>
+                    </div>
                   </div>
                 </section>
                 <section className="rounded-xl border border-border bg-card p-4">

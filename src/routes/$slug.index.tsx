@@ -4,7 +4,7 @@ import { FlyerEvento } from "@/components/public/FlyerEvento";
 import { IconeWhatsApp } from "@/components/brand/BrandIcons";
 import { useMarcaLogo } from "@/components/public/MarcaScope";
 import { comMarca } from "@/components/public/MarcaScope";
-import { createFileRoute, Link, notFound, useParams } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, redirect, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import {
@@ -40,6 +40,11 @@ export const Route = createFileRoute("/$slug/")({
     // 404 de verdade para endereco inexistente (so no servidor; no navegador a pagina ja mostra o aviso).
     if (typeof window === "undefined") {
       if (isSlugReservado(params.slug) || !(await tenantExiste(params.slug))) throw notFound();
+    }
+    // Vitrine (confeitaria etc.): nao ha reserva de mesa, o link da casa abre o catalogo.
+    const tenant = await getTenantBySlug(params.slug);
+    if (tenant?.modo_catalogo) {
+      throw redirect({ to: "/$slug/cardapio", params: { slug: params.slug }, search: {} });
     }
     return carregarOg(params.slug, context.queryClient);
   },

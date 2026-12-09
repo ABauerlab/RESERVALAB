@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { getTenantBySlug } from "@/lib/tenant";
+import { loginParaEmail } from "@/lib/validators";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -77,7 +78,7 @@ function AdminLogin() {
     setLoading(true);
 
     const { data: signIn, error } = await supabase.auth.signInWithPassword({
-      email: email.trim().toLowerCase(),
+      email: loginParaEmail(email),
       password: senha,
     });
     if (error || !signIn.session) {
@@ -107,13 +108,15 @@ function AdminLogin() {
 
           <form onSubmit={onSubmit} className="mt-6 space-y-4">
             <div className="space-y-2">
-              <Label className="text-[13px]">E-mail</Label>
+              <Label className="text-[13px]">E-mail ou celular</Label>
               <Input
-                type="email"
+                type="text"
+                inputMode="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="voce@empresa.com"
-                autoComplete="email"
+                placeholder="voce@empresa.com ou (31) 99999-9999"
+                autoComplete="username"
+                autoCapitalize="none"
                 required
                 className="h-12 rounded-md"
               />
