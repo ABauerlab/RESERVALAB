@@ -3,7 +3,14 @@ import { LogOut } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Drop } from "./Drop";
-import { SIDEBAR_FOOTER, SIDEBAR_GROUPS, type AdminTab, type NavItem } from "./nav-items";
+import {
+  CATALOGO_SIDEBAR_FOOTER,
+  CATALOGO_SIDEBAR_GROUPS,
+  SIDEBAR_FOOTER,
+  SIDEBAR_GROUPS,
+  type AdminTab,
+  type NavItem,
+} from "./nav-items";
 import { TegglyLogo } from "@/components/brand/TegglyLogo";
 
 function SidebarLink({
@@ -59,12 +66,14 @@ export function Sidebar({
   active,
   onSignOut,
   variant = "full",
+  catalogo = false,
 }: {
   slug: string;
   tenantNome: string;
   active: AdminTab;
   onSignOut: () => void;
   variant?: "full" | "rail";
+  catalogo?: boolean;
 }) {
   const rail = variant === "rail";
   return (
@@ -95,7 +104,7 @@ export function Sidebar({
         aria-label="Principal"
         className={cn("flex-1 overflow-y-auto py-2", rail ? "px-2" : "px-3")}
       >
-        {SIDEBAR_GROUPS.map((group, i) => (
+        {(catalogo ? CATALOGO_SIDEBAR_GROUPS : SIDEBAR_GROUPS).map((group, i) => (
           <div key={i} className={cn("space-y-0.5", i > 0 && "mt-3 border-t border-border pt-3")}>
             {group.map((item) => (
               <SidebarLink
@@ -111,7 +120,7 @@ export function Sidebar({
       </nav>
 
       <div className={cn("space-y-0.5 border-t border-border py-3", rail ? "px-2" : "px-3")}>
-        {SIDEBAR_FOOTER.map((item) => (
+        {(catalogo ? CATALOGO_SIDEBAR_FOOTER : SIDEBAR_FOOTER).map((item) => (
           <SidebarLink
             key={item.id}
             item={item}

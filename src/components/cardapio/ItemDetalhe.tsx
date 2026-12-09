@@ -1,5 +1,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Maximize2, X } from "lucide-react";
+import { Maximize2, Minus, Plus, X } from "lucide-react";
+
+import { IconeWhatsApp } from "@/components/brand/BrandIcons";
 import { useState } from "react";
 
 import { formatPreco, type ItemCardapio } from "@/lib/cardapio";
@@ -13,11 +15,18 @@ export function ItemDetalhe({
   item,
   categoria,
   onFechar,
+  pedirHref,
+  onAdicionar,
 }: {
   item: ItemCardapio | null;
   categoria?: string;
   onFechar: () => void;
+  /** Modo catalogo: link do WhatsApp com a mensagem pronta deste item. */
+  pedirHref?: string | null;
+  /** Modo catalogo: junta ao pedido (varios itens numa mensagem so). */
+  onAdicionar?: (qtd: number) => void;
 }) {
+  const [qtd, setQtd] = useState(1);
   const [ampliada, setAmpliada] = useState(false);
   const preco = item ? formatPreco(item.preco_centavos) : null;
   return (
@@ -77,6 +86,54 @@ export function ItemDetalhe({
                     )}
                   </div>
                 </div>
+                {pedirHref && (
+                  <div className="space-y-2 border-t border-border bg-card p-4">
+                    {onAdicionar && (
+                      <div className="flex items-center gap-3">
+                        <span className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            aria-label="Diminuir quantidade"
+                            onClick={() => setQtd((q) => Math.max(1, q - 1))}
+                            className="grid h-12 w-12 place-items-center rounded-full border border-border hover:bg-accent"
+                          >
+                            <Minus className="h-4 w-4" />
+                          </button>
+                          <span className="w-8 text-center text-lg font-bold tabular-nums">
+                            {qtd}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label="Aumentar quantidade"
+                            onClick={() => setQtd((q) => Math.min(99, q + 1))}
+                            className="grid h-12 w-12 place-items-center rounded-full border border-border hover:bg-accent"
+                          >
+                            <Plus className="h-4 w-4" />
+                          </button>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onAdicionar(qtd);
+                            setQtd(1);
+                          }}
+                          className="h-12 flex-1 rounded-lg bg-primary text-[15px] font-semibold text-primary-foreground hover:bg-blue-700"
+                        >
+                          Adicionar ao pedido
+                        </button>
+                      </div>
+                    )}
+                    <a
+                      href={pedirHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#1FA855] text-[15px] font-semibold text-white hover:bg-[#188a45] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30"
+                    >
+                      <IconeWhatsApp className="h-5 w-5" />{" "}
+                      {onAdicionar ? "Pedir só este pelo WhatsApp" : "Pedir pelo WhatsApp"}
+                    </a>
+                  </div>
+                )}
                 <DialogPrimitive.Close
                   aria-label="Fechar"
                   className="absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-card/90 text-foreground shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30"

@@ -4,7 +4,7 @@ import { MarcaOptIn } from "@/components/admin/MarcaOptIn";
 import { PlanoSecao } from "@/components/admin/PlanoSecao";
 import { pwaHeadLinks } from "@/lib/pwa-manifest";
 import { createFileRoute, useParams } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/accordion";
 import { parseCapacidade } from "@/lib/capacidade";
 import { clearTenantCache } from "@/lib/tenant";
+import { enviarImagemDaEmpresa } from "@/lib/assets";
 import {
   DEFAULT_MENSAGEM_CANCELAMENTO,
   DEFAULT_MENSAGEM_CONFIRMACAO,
@@ -50,6 +51,20 @@ function ConfiguracoesPage() {
   const { slug } = useParams({ from: "/$slug/admin/configuracoes" });
   const admin = useTenantAdmin(slug);
   const tenant = admin.tenant;
+  const [enviandoLogo, setEnviandoLogo] = useState(false);
+  const arquivoLogo = useRef<HTMLInputElement>(null);
+  async function enviarLogo(file: File | undefined) {
+    if (!file || !tenant) return;
+    setEnviandoLogo(true);
+    try {
+      setLogoUrl(await enviarImagemDaEmpresa(tenant.id, "icone", file));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível enviar a foto.");
+    } finally {
+      setEnviandoLogo(false);
+      if (arquivoLogo.current) arquivoLogo.current.value = "";
+    }
+  }
   const qc = useQueryClient();
 
   const [nome, setNome] = useState("");
@@ -146,6 +161,8 @@ function ConfiguracoesPage() {
     );
   }
 
+  const catalogo = tenant?.modo_catalogo === true;
+
   return (
     <AdminShell slug={slug} tenantNome={tenant?.nome ?? ""} active="configuracoes">
       <div className="mx-auto max-w-4xl px-5 pb-10 pt-6">
@@ -215,13 +232,40 @@ function ConfiguracoesPage() {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[13px]">URL do logo</Label>
-                    <Input
-                      value={logoUrl}
-                      onChange={(e) => setLogoUrl(e.target.value)}
-                      placeholder="https://..."
-                      className="h-11 rounded-md"
-                    />
+                    <Label className="text-[13px]">Logo ou foto da marca</Label>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <input
+                        ref={arquivoLogo}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="sr-only"
+                        aria-label="Enviar logo"
+                        onChange={(e) => void enviarLogo(e.target.files?.[0])}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={enviandoLogo}
+                        onClick={() => arquivoLogo.current?.click()}
+                        className="h-11 rounded-md"
+                      >
+                        {enviandoLogo && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        {logoUrl.trim() ? "Trocar foto" : "Enviar foto"}
+                      </Button>
+                      {logoUrl.trim() && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          onClick={() => setLogoUrl("")}
+                          className="h-11 rounded-md"
+                        >
+                          Remover
+                        </Button>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Depois de enviar, toque em Salvar no fim da página.
+                    </p>
                     {logoUrl.trim() && (
                       <img
                         src={logoUrl}
@@ -273,353 +317,368 @@ function ConfiguracoesPage() {
                 </div>
               </AccordionContent>
             </AccordionItem>
-            <AccordionItem
-              value="reservas"
-              className="rounded-xl border border-border bg-card px-5"
-            >
-              <AccordionTrigger className="py-4 hover:no-underline">
-                <span>
-                  <span className="block text-base font-semibold text-foreground">Reservas</span>
-                  <span className="mt-0.5 block text-sm font-normal text-muted-foreground">
-                    Tipos aceitos, áreas e horário-limite.
-                  </span>
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="space-y-5 pb-5">
-                <div className="space-y-4 border-t border-border/60 pt-5 first:border-t-0 first:pt-0">
-                  <h3 className="font-semibold">Tipos de reserva aceitos</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Somente os selecionados aparecem para o cliente.
-                  </p>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {TODOS_TIPOS.map((t) => {
-                      const on = tipos.includes(t);
-                      return (
-                        <button
-                          key={t}
-                          type="button"
-                          onClick={() => toggleTipo(t)}
-                          className={`h-11 xl:h-9 rounded-full px-4 text-xs font-medium transition-all ${
-                            on
-                              ? "bg-primary text-primary-foreground shadow-[var(--shadow-sm)]"
-                              : "bg-muted text-muted-foreground hover:bg-accent"
-                          }`}
-                        >
-                          {TIPO_LABEL[t]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="space-y-4 border-t border-border/60 pt-5 first:border-t-0 first:pt-0">
-                  <div>
-                    <h3 className="font-semibold">
-                      Aviso extra sobre localização (reserva de mesa)
-                    </h3>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      O cliente não escolhe mais a área. A tela de reserva de mesa já avisa que a
-                      localização não é garantida; este texto é opcional e aparece logo abaixo do
-                      aviso. A área final continua sendo definida por você no painel.
-                    </p>
-                  </div>
-                  <Textarea
-                    value={observacaoArea}
-                    onChange={(e) => setObservacaoArea(e.target.value)}
-                    placeholder="Ex: Pedidos de local são avaliados conforme a lotação do dia."
-                    className="min-h-24 rounded-md text-sm leading-relaxed"
-                  />
-                </div>
-
-                <div className="space-y-4 border-t border-border/60 pt-5 first:border-t-0 first:pt-0">
-                  <div>
-                    <h3 className="font-semibold">Capacidade da casa</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Quando o limite é atingido, o site de reservas deixa de aceitar novas reservas
-                      naquele dia ou horário (reservas feitas por você no painel não são
-                      bloqueadas). Deixe em branco para não limitar.
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="cap-dia" className="text-[13px]">
-                        Pessoas por dia
-                      </Label>
-                      <Input
-                        id="cap-dia"
-                        inputMode="numeric"
-                        value={capacidadeDia}
-                        onChange={(e) => setCapacidadeDia(e.target.value.replace(/\D/g, ""))}
-                        placeholder="Ex.: 120"
-                        className="h-11 rounded-md"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="cap-horario" className="text-[13px]">
-                        Pessoas por horário
-                      </Label>
-                      <Input
-                        id="cap-horario"
-                        inputMode="numeric"
-                        value={capacidadeHorario}
-                        onChange={(e) => setCapacidadeHorario(e.target.value.replace(/\D/g, ""))}
-                        placeholder="Ex.: 40"
-                        className="h-11 rounded-md"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-4 border-t border-border/60 pt-5 first:border-t-0 first:pt-0">
-                  <div>
-                    <h3 className="font-semibold">Horário-limite para reservas</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Último horário aceito para mesa/aniversário (capacidade normal, até 30
-                      pessoas). Deixe em branco para não aplicar corte, além do horário de
-                      fechamento padrão.
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div className="space-y-2">
-                      <Label className="text-[13px]">Dias de semana (seg–sex)</Label>
-                      <Input
-                        type="time"
-                        value={limiteSemana}
-                        onChange={(e) => setLimiteSemana(e.target.value)}
-                        className="h-11 rounded-md"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-[13px]">Fim de semana (sáb–dom)</Label>
-                      <Input
-                        type="time"
-                        value={limiteFimDeSemana}
-                        onChange={(e) => setLimiteFimDeSemana(e.target.value)}
-                        className="h-11 rounded-md"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-[13px]">Só sábado</Label>
-                      <Input
-                        type="time"
-                        value={limiteSabado}
-                        onChange={(e) => setLimiteSabado(e.target.value)}
-                        className="h-11 rounded-md"
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Se preenchido, vale no lugar do fim de semana aos sábados.
+            {!catalogo && (
+              <>
+                <AccordionItem
+                  value="reservas"
+                  className="rounded-xl border border-border bg-card px-5"
+                >
+                  <AccordionTrigger className="py-4 hover:no-underline">
+                    <span>
+                      <span className="block text-base font-semibold text-foreground">
+                        Reservas
+                      </span>
+                      <span className="mt-0.5 block text-sm font-normal text-muted-foreground">
+                        Tipos aceitos, áreas e horário-limite.
+                      </span>
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent className="space-y-5 pb-5">
+                    <div className="space-y-4 border-t border-border/60 pt-5 first:border-t-0 first:pt-0">
+                      <h3 className="font-semibold">Tipos de reserva aceitos</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        Somente os selecionados aparecem para o cliente.
                       </p>
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {TODOS_TIPOS.map((t) => {
+                          const on = tipos.includes(t);
+                          return (
+                            <button
+                              key={t}
+                              type="button"
+                              onClick={() => toggleTipo(t)}
+                              className={`h-11 xl:h-9 rounded-full px-4 text-xs font-medium transition-all ${
+                                on
+                                  ? "bg-primary text-primary-foreground shadow-[var(--shadow-sm)]"
+                                  : "bg-muted text-muted-foreground hover:bg-accent"
+                              }`}
+                            >
+                              {TIPO_LABEL[t]}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-            <AccordionItem
-              value="mensagens"
-              className="rounded-xl border border-border bg-card px-5"
-            >
-              <AccordionTrigger className="py-4 hover:no-underline">
-                <span>
-                  <span className="block text-base font-semibold text-foreground">
-                    Mensagens de WhatsApp
-                  </span>
-                  <span className="mt-0.5 block text-sm font-normal text-muted-foreground">
-                    Confirmação, cancelamento e reconfirmação.
-                  </span>
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="space-y-5 pb-5">
-                <div className="space-y-4 border-t border-border/60 pt-5 first:border-t-0 first:pt-0">
-                  <h3 className="font-semibold">Mensagem de confirmação (WhatsApp)</h3>
-                  <p className="text-sm text-muted-foreground">
-                    Texto enviado ao cliente ao confirmar a reserva. Sem emoji, apenas texto.
-                  </p>
-                  <Textarea
-                    value={mensagem}
-                    onChange={(e) => setMensagem(e.target.value)}
-                    className="min-h-56 rounded-md font-mono text-[13px] leading-relaxed"
-                  />
-                  <div className="flex flex-wrap gap-1.5">
-                    {PLACEHOLDERS.map((p) => (
+
+                    <div className="space-y-4 border-t border-border/60 pt-5 first:border-t-0 first:pt-0">
+                      <div>
+                        <h3 className="font-semibold">
+                          Aviso extra sobre localização (reserva de mesa)
+                        </h3>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          O cliente não escolhe mais a área. A tela de reserva de mesa já avisa que
+                          a localização não é garantida; este texto é opcional e aparece logo abaixo
+                          do aviso. A área final continua sendo definida por você no painel.
+                        </p>
+                      </div>
+                      <Textarea
+                        value={observacaoArea}
+                        onChange={(e) => setObservacaoArea(e.target.value)}
+                        placeholder="Ex: Pedidos de local são avaliados conforme a lotação do dia."
+                        className="min-h-24 rounded-md text-sm leading-relaxed"
+                      />
+                    </div>
+
+                    <div className="space-y-4 border-t border-border/60 pt-5 first:border-t-0 first:pt-0">
+                      <div>
+                        <h3 className="font-semibold">Capacidade da casa</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          Quando o limite é atingido, o site de reservas deixa de aceitar novas
+                          reservas naquele dia ou horário (reservas feitas por você no painel não
+                          são bloqueadas). Deixe em branco para não limitar.
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="space-y-2">
+                          <Label htmlFor="cap-dia" className="text-[13px]">
+                            Pessoas por dia
+                          </Label>
+                          <Input
+                            id="cap-dia"
+                            inputMode="numeric"
+                            value={capacidadeDia}
+                            onChange={(e) => setCapacidadeDia(e.target.value.replace(/\D/g, ""))}
+                            placeholder="Ex.: 120"
+                            className="h-11 rounded-md"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="cap-horario" className="text-[13px]">
+                            Pessoas por horário
+                          </Label>
+                          <Input
+                            id="cap-horario"
+                            inputMode="numeric"
+                            value={capacidadeHorario}
+                            onChange={(e) =>
+                              setCapacidadeHorario(e.target.value.replace(/\D/g, ""))
+                            }
+                            placeholder="Ex.: 40"
+                            className="h-11 rounded-md"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-4 border-t border-border/60 pt-5 first:border-t-0 first:pt-0">
+                      <div>
+                        <h3 className="font-semibold">Horário-limite para reservas</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          Último horário aceito para mesa/aniversário (capacidade normal, até 30
+                          pessoas). Deixe em branco para não aplicar corte, além do horário de
+                          fechamento padrão.
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <div className="space-y-2">
+                          <Label className="text-[13px]">Dias de semana (seg–sex)</Label>
+                          <Input
+                            type="time"
+                            value={limiteSemana}
+                            onChange={(e) => setLimiteSemana(e.target.value)}
+                            className="h-11 rounded-md"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-[13px]">Fim de semana (sáb–dom)</Label>
+                          <Input
+                            type="time"
+                            value={limiteFimDeSemana}
+                            onChange={(e) => setLimiteFimDeSemana(e.target.value)}
+                            className="h-11 rounded-md"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-[13px]">Só sábado</Label>
+                          <Input
+                            type="time"
+                            value={limiteSabado}
+                            onChange={(e) => setLimiteSabado(e.target.value)}
+                            className="h-11 rounded-md"
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            Se preenchido, vale no lugar do fim de semana aos sábados.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+                <AccordionItem
+                  value="mensagens"
+                  className="rounded-xl border border-border bg-card px-5"
+                >
+                  <AccordionTrigger className="py-4 hover:no-underline">
+                    <span>
+                      <span className="block text-base font-semibold text-foreground">
+                        Mensagens de WhatsApp
+                      </span>
+                      <span className="mt-0.5 block text-sm font-normal text-muted-foreground">
+                        Confirmação, cancelamento e reconfirmação.
+                      </span>
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent className="space-y-5 pb-5">
+                    <div className="space-y-4 border-t border-border/60 pt-5 first:border-t-0 first:pt-0">
+                      <h3 className="font-semibold">Mensagem de confirmação (WhatsApp)</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Texto enviado ao cliente ao confirmar a reserva. Sem emoji, apenas texto.
+                      </p>
+                      <Textarea
+                        value={mensagem}
+                        onChange={(e) => setMensagem(e.target.value)}
+                        className="min-h-56 rounded-md font-mono text-[13px] leading-relaxed"
+                      />
+                      <div className="flex flex-wrap gap-1.5">
+                        {PLACEHOLDERS.map((p) => (
+                          <button
+                            key={p.token}
+                            type="button"
+                            onClick={() => setMensagem((m) => `${m}${p.token}`)}
+                            title={p.descricao}
+                            className="inline-flex min-h-11 items-center rounded-md bg-muted px-3 font-mono text-xs text-muted-foreground lg:min-h-0 lg:px-2 lg:py-1 transition-colors hover:bg-accent hover:text-foreground"
+                          >
+                            {p.token}
+                          </button>
+                        ))}
+                      </div>
                       <button
-                        key={p.token}
                         type="button"
-                        onClick={() => setMensagem((m) => `${m}${p.token}`)}
-                        title={p.descricao}
-                        className="inline-flex min-h-11 items-center rounded-md bg-muted px-3 font-mono text-xs text-muted-foreground lg:min-h-0 lg:px-2 lg:py-1 transition-colors hover:bg-accent hover:text-foreground"
+                        onClick={() => setMensagem(DEFAULT_MENSAGEM_CONFIRMACAO)}
+                        className="inline-flex min-h-11 items-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline lg:min-h-0"
                       >
-                        {p.token}
+                        Restaurar mensagem padrão
                       </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setMensagem(DEFAULT_MENSAGEM_CONFIRMACAO)}
-                    className="inline-flex min-h-11 items-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline lg:min-h-0"
-                  >
-                    Restaurar mensagem padrão
-                  </button>
-                </div>
+                    </div>
 
-                <div className="space-y-4 border-t border-border/60 pt-5 first:border-t-0 first:pt-0">
-                  <h3 className="font-semibold">Mensagem de cancelamento (WhatsApp)</h3>
-                  <p className="text-sm text-muted-foreground">
-                    Texto enviado ao cliente quando uma reserva é cancelada pelo painel. Sempre
-                    inclui um link para o cliente fazer uma nova reserva.
-                  </p>
-                  <Textarea
-                    value={mensagemCancelamento}
-                    onChange={(e) => setMensagemCancelamento(e.target.value)}
-                    className="min-h-56 rounded-md font-mono text-[13px] leading-relaxed"
-                  />
-                  <div className="flex flex-wrap gap-1.5">
-                    {PLACEHOLDERS_CANCELAMENTO.map((p) => (
+                    <div className="space-y-4 border-t border-border/60 pt-5 first:border-t-0 first:pt-0">
+                      <h3 className="font-semibold">Mensagem de cancelamento (WhatsApp)</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Texto enviado ao cliente quando uma reserva é cancelada pelo painel. Sempre
+                        inclui um link para o cliente fazer uma nova reserva.
+                      </p>
+                      <Textarea
+                        value={mensagemCancelamento}
+                        onChange={(e) => setMensagemCancelamento(e.target.value)}
+                        className="min-h-56 rounded-md font-mono text-[13px] leading-relaxed"
+                      />
+                      <div className="flex flex-wrap gap-1.5">
+                        {PLACEHOLDERS_CANCELAMENTO.map((p) => (
+                          <button
+                            key={p.token}
+                            type="button"
+                            onClick={() => setMensagemCancelamento((m) => `${m}${p.token}`)}
+                            title={p.descricao}
+                            className="inline-flex min-h-11 items-center rounded-md bg-muted px-3 font-mono text-xs text-muted-foreground lg:min-h-0 lg:px-2 lg:py-1 transition-colors hover:bg-accent hover:text-foreground"
+                          >
+                            {p.token}
+                          </button>
+                        ))}
+                      </div>
                       <button
-                        key={p.token}
                         type="button"
-                        onClick={() => setMensagemCancelamento((m) => `${m}${p.token}`)}
-                        title={p.descricao}
-                        className="inline-flex min-h-11 items-center rounded-md bg-muted px-3 font-mono text-xs text-muted-foreground lg:min-h-0 lg:px-2 lg:py-1 transition-colors hover:bg-accent hover:text-foreground"
+                        onClick={() => setMensagemCancelamento(DEFAULT_MENSAGEM_CANCELAMENTO)}
+                        className="inline-flex min-h-11 items-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline lg:min-h-0"
                       >
-                        {p.token}
+                        Restaurar mensagem padrão
                       </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setMensagemCancelamento(DEFAULT_MENSAGEM_CANCELAMENTO)}
-                    className="inline-flex min-h-11 items-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline lg:min-h-0"
-                  >
-                    Restaurar mensagem padrão
-                  </button>
-                </div>
+                    </div>
 
-                <div className="space-y-4 border-t border-border/60 pt-5 first:border-t-0 first:pt-0">
-                  <div>
-                    <h3 className="font-semibold">Mensagem de reconfirmação (WhatsApp)</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Texto enviado ao clicar em "Reconfirmar + WhatsApp" numa reserva já confirmada
-                      — use perto do dia do evento para reduzir faltas, pedindo que o cliente
-                      confirme presença de novo.
-                    </p>
-                  </div>
-                  <Textarea
-                    value={mensagemReconfirmacao}
-                    onChange={(e) => setMensagemReconfirmacao(e.target.value)}
-                    className="min-h-56 rounded-md font-mono text-[13px] leading-relaxed"
-                  />
-                  <div className="flex flex-wrap gap-1.5">
-                    {PLACEHOLDERS.map((p) => (
+                    <div className="space-y-4 border-t border-border/60 pt-5 first:border-t-0 first:pt-0">
+                      <div>
+                        <h3 className="font-semibold">Mensagem de reconfirmação (WhatsApp)</h3>
+                        <p className="text-sm text-muted-foreground">
+                          Texto enviado ao clicar em "Reconfirmar + WhatsApp" numa reserva já
+                          confirmada — use perto do dia do evento para reduzir faltas, pedindo que o
+                          cliente confirme presença de novo.
+                        </p>
+                      </div>
+                      <Textarea
+                        value={mensagemReconfirmacao}
+                        onChange={(e) => setMensagemReconfirmacao(e.target.value)}
+                        className="min-h-56 rounded-md font-mono text-[13px] leading-relaxed"
+                      />
+                      <div className="flex flex-wrap gap-1.5">
+                        {PLACEHOLDERS.map((p) => (
+                          <button
+                            key={p.token}
+                            type="button"
+                            onClick={() => setMensagemReconfirmacao((m) => `${m}${p.token}`)}
+                            title={p.descricao}
+                            className="inline-flex min-h-11 items-center rounded-md bg-muted px-3 font-mono text-xs text-muted-foreground lg:min-h-0 lg:px-2 lg:py-1 transition-colors hover:bg-accent hover:text-foreground"
+                          >
+                            {p.token}
+                          </button>
+                        ))}
+                      </div>
                       <button
-                        key={p.token}
                         type="button"
-                        onClick={() => setMensagemReconfirmacao((m) => `${m}${p.token}`)}
-                        title={p.descricao}
-                        className="inline-flex min-h-11 items-center rounded-md bg-muted px-3 font-mono text-xs text-muted-foreground lg:min-h-0 lg:px-2 lg:py-1 transition-colors hover:bg-accent hover:text-foreground"
+                        onClick={() => setMensagemReconfirmacao(DEFAULT_MENSAGEM_RECONFIRMACAO)}
+                        className="inline-flex min-h-11 items-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline lg:min-h-0"
                       >
-                        {p.token}
+                        Restaurar mensagem padrão
                       </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setMensagemReconfirmacao(DEFAULT_MENSAGEM_RECONFIRMACAO)}
-                    className="inline-flex min-h-11 items-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline lg:min-h-0"
-                  >
-                    Restaurar mensagem padrão
-                  </button>
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-            <AccordionItem
-              value="marketing"
-              className="rounded-xl border border-border bg-card px-5"
-            >
-              <AccordionTrigger className="py-4 hover:no-underline">
-                <span>
-                  <span className="block text-base font-semibold text-foreground">Marketing</span>
-                  <span className="mt-0.5 block text-sm font-normal text-muted-foreground">
-                    Pixel do Meta para medir anúncios.
-                  </span>
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="space-y-5 pb-5">
-                <div className="space-y-4 border-t border-border/60 pt-5 first:border-t-0 first:pt-0">
-                  <div>
-                    <h3 className="font-semibold">Pixel do Meta (Facebook/Instagram Ads)</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      ID do pixel para medir conversões dos anúncios. Quando preenchido, a página
-                      desta empresa passa a registrar PageView, um clique por tipo de reserva
-                      (Click_Reserva_Mesa, Click_Reserva_Aniversario, Click_Reserva_Evento,
-                      Click_Reserva_Casamento) e o evento Lead ao enviar uma reserva. Deixe em
-                      branco para não carregar nenhum pixel nesta empresa.
-                    </p>
-                  </div>
-                  <Input
-                    value={pixelFacebook}
-                    onChange={(e) => setPixelFacebook(e.target.value.replace(/\D/g, ""))}
-                    placeholder="Ex: 831333738696755"
-                    inputMode="numeric"
-                    className="h-11 rounded-md font-mono"
-                  />
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-            <AccordionItem
-              value="plano"
-              id="plano"
-              className="rounded-xl border border-border bg-card px-5"
-            >
-              <AccordionTrigger className="py-4 hover:no-underline">
-                <span>
-                  <span className="block text-base font-semibold text-foreground">Seu plano</span>
-                  <span className="mt-0.5 block text-sm font-normal text-muted-foreground">
-                    Plano atual, reservas do mês e comparação.
-                  </span>
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="pb-5">
-                <PlanoSecao
-                  ready={admin.ready}
-                  tenantId={tenant?.id ?? null}
-                  tenantNome={tenant?.nome ?? ""}
-                />
-              </AccordionContent>
-            </AccordionItem>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+                <AccordionItem
+                  value="marketing"
+                  className="rounded-xl border border-border bg-card px-5"
+                >
+                  <AccordionTrigger className="py-4 hover:no-underline">
+                    <span>
+                      <span className="block text-base font-semibold text-foreground">
+                        Marketing
+                      </span>
+                      <span className="mt-0.5 block text-sm font-normal text-muted-foreground">
+                        Pixel do Meta para medir anúncios.
+                      </span>
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent className="space-y-5 pb-5">
+                    <div className="space-y-4 border-t border-border/60 pt-5 first:border-t-0 first:pt-0">
+                      <div>
+                        <h3 className="font-semibold">Pixel do Meta (Facebook/Instagram Ads)</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          ID do pixel para medir conversões dos anúncios. Quando preenchido, a
+                          página desta empresa passa a registrar PageView, um clique por tipo de
+                          reserva (Click_Reserva_Mesa, Click_Reserva_Aniversario,
+                          Click_Reserva_Evento, Click_Reserva_Casamento) e o evento Lead ao enviar
+                          uma reserva. Deixe em branco para não carregar nenhum pixel nesta empresa.
+                        </p>
+                      </div>
+                      <Input
+                        value={pixelFacebook}
+                        onChange={(e) => setPixelFacebook(e.target.value.replace(/\D/g, ""))}
+                        placeholder="Ex: 831333738696755"
+                        inputMode="numeric"
+                        className="h-11 rounded-md font-mono"
+                      />
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+                <AccordionItem
+                  value="plano"
+                  id="plano"
+                  className="rounded-xl border border-border bg-card px-5"
+                >
+                  <AccordionTrigger className="py-4 hover:no-underline">
+                    <span>
+                      <span className="block text-base font-semibold text-foreground">
+                        Seu plano
+                      </span>
+                      <span className="mt-0.5 block text-sm font-normal text-muted-foreground">
+                        Plano atual, reservas do mês e comparação.
+                      </span>
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent className="pb-5">
+                    <PlanoSecao
+                      ready={admin.ready}
+                      tenantId={tenant?.id ?? null}
+                      tenantNome={tenant?.nome ?? ""}
+                    />
+                  </AccordionContent>
+                </AccordionItem>
 
-            <AccordionItem
-              value="ia-whatsapp"
-              id="ia-whatsapp"
-              className="rounded-xl border border-border bg-card px-5"
-            >
-              <AccordionTrigger className="py-4 hover:no-underline">
-                <span>
-                  <span className="block text-base font-semibold text-foreground">
-                    Atendente de WhatsApp
-                  </span>
-                  <span className="mt-0.5 block text-sm font-normal text-muted-foreground">
-                    Ligar, desligar ou pausar uma conversa.
-                  </span>
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="pb-5">
-                <IaWhatsappCard slug={slug} />
-              </AccordionContent>
-            </AccordionItem>
+                <AccordionItem
+                  value="ia-whatsapp"
+                  id="ia-whatsapp"
+                  className="rounded-xl border border-border bg-card px-5"
+                >
+                  <AccordionTrigger className="py-4 hover:no-underline">
+                    <span>
+                      <span className="block text-base font-semibold text-foreground">
+                        Atendente de WhatsApp
+                      </span>
+                      <span className="mt-0.5 block text-sm font-normal text-muted-foreground">
+                        Ligar, desligar ou pausar uma conversa.
+                      </span>
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent className="pb-5">
+                    <IaWhatsappCard slug={slug} />
+                  </AccordionContent>
+                </AccordionItem>
 
-            <AccordionItem value="ajuda" className="rounded-xl border border-border bg-card px-5">
-              <AccordionTrigger className="py-4 hover:no-underline">
-                <span>
-                  <span className="block text-base font-semibold text-foreground">Ajuda</span>
-                  <span className="mt-0.5 block text-sm font-normal text-muted-foreground">
-                    Refazer o passo a passo e falar com a gente.
-                  </span>
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="pb-5">
-                <AjudaSecao />
-              </AccordionContent>
-            </AccordionItem>
+                <AccordionItem
+                  value="ajuda"
+                  className="rounded-xl border border-border bg-card px-5"
+                >
+                  <AccordionTrigger className="py-4 hover:no-underline">
+                    <span>
+                      <span className="block text-base font-semibold text-foreground">Ajuda</span>
+                      <span className="mt-0.5 block text-sm font-normal text-muted-foreground">
+                        Refazer o passo a passo e falar com a gente.
+                      </span>
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent className="pb-5">
+                    <AjudaSecao />
+                  </AccordionContent>
+                </AccordionItem>
+              </>
+            )}
 
             <AccordionItem
               value="seguranca"

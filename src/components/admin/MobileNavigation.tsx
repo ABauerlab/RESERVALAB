@@ -5,7 +5,13 @@ import { LogOut, MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BottomSheet } from "./BottomSheet";
 import { Drop } from "./Drop";
-import { BOTTOM_ITEMS, MORE_ITEMS, type AdminTab } from "./nav-items";
+import {
+  BOTTOM_ITEMS,
+  CATALOGO_BOTTOM_ITEMS,
+  CATALOGO_MORE_ITEMS,
+  MORE_ITEMS,
+  type AdminTab,
+} from "./nav-items";
 
 /** Esconde a barra enquanto um campo de texto está em foco (teclado aberto). */
 function useKeyboardOpen() {
@@ -33,14 +39,18 @@ export function MobileNavigation({
   slug,
   active,
   onSignOut,
+  catalogo = false,
 }: {
   slug: string;
   active: AdminTab;
   onSignOut: () => void;
+  catalogo?: boolean;
 }) {
+  const bottomItems = catalogo ? CATALOGO_BOTTOM_ITEMS : BOTTOM_ITEMS;
+  const moreItems = catalogo ? CATALOGO_MORE_ITEMS : MORE_ITEMS;
   const [moreOpen, setMoreOpen] = useState(false);
   const keyboard = useKeyboardOpen();
-  const moreActive = MORE_ITEMS.some((i) => i.id === active);
+  const moreActive = moreItems.some((i) => i.id === active);
 
   const itemCls = (on: boolean) =>
     cn(
@@ -58,7 +68,7 @@ export function MobileNavigation({
         )}
       >
         <div className="mx-auto flex max-w-md">
-          {BOTTOM_ITEMS.map((item) => {
+          {bottomItems.map((item) => {
             const Icon = item.icon;
             const on = item.id === active;
             return (
@@ -91,7 +101,7 @@ export function MobileNavigation({
 
       <BottomSheet open={moreOpen} onOpenChange={setMoreOpen} title="Mais">
         <ul className="space-y-1 pb-2">
-          {MORE_ITEMS.map((item) => {
+          {moreItems.map((item) => {
             const Icon = item.icon;
             return (
               <li key={item.id}>

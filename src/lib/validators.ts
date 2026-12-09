@@ -23,3 +23,15 @@ export function isValidNome(nome: string | null | undefined): boolean {
 export function isValidSenha(senha: string | null | undefined): boolean {
   return !!senha && senha.length >= 6;
 }
+
+/**
+ * Login do painel: aceita e-mail ou celular. Celular (10 a 13 digitos, com ou sem DDI/mascara)
+ * vira o e-mail tecnico `<DDD+numero>@tel.teggly.com.br`, sem o 55, que e como o acesso foi criado.
+ */
+export function loginParaEmail(valor: string): string {
+  const v = valor.trim().toLowerCase();
+  if (v.includes("@")) return v;
+  let d = v.replace(/\D/g, "");
+  if (d.length >= 12 && d.startsWith("55")) d = d.slice(2);
+  return d.length >= 10 && d.length <= 11 ? `${d}@tel.teggly.com.br` : v;
+}

@@ -4,7 +4,17 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Loader2, Search, X } from "lucide-react";
 
+import { IconeWhatsApp } from "@/components/brand/BrandIcons";
+
 import { ItemDetalhe } from "@/components/cardapio/ItemDetalhe";
+import { PedidoSheet } from "@/components/cardapio/PedidoSheet";
+import {
+  adicionarAoPedido,
+  alterarQtd,
+  linkWhatsAppPedidoCompleto,
+  totalItens,
+  usePedido,
+} from "@/lib/carrinho";
 import { Foto, ItemDoCardapio, SeloDestaque } from "@/components/cardapio/ItemCardapio";
 import { ehLayout, layoutEfetivo, type LayoutCardapio } from "@/lib/cardapio-layout";
 
@@ -15,6 +25,7 @@ import {
   fetchCardapioPublico,
   filtrarCardapio,
   formatPreco,
+  linkWhatsAppPedido,
   type ItemCardapio,
 } from "@/lib/cardapio";
 import { carregarOg, montarOg } from "@/lib/og";
@@ -77,11 +88,18 @@ function CardapioPublicoPage() {
     queryFn: async () => {
       if (!previa) return fetchCardapioPublico(slug);
       const t = await getTenantBySlug(slug);
-      return t ? fetchCardapioPrevia(t.id, t.nome) : null;
+      return t
+        ? fetchCardapioPrevia(t.id, t.nome, {
+            modo_catalogo: t.modo_catalogo,
+            whatsapp: t.whatsapp,
+          })
+        : null;
     },
     staleTime: previa ? 0 : 60_000,
   });
 
+  const { pedido, atualizar } = usePedido(slug);
+  const [pedidoAberto, setPedidoAberto] = useState(false);
   const [busca, setBusca] = useState("");
   const [ativa, setAtiva] = useState<string | null>(null);
   // A previa e so do admin: nunca deve ser indexada.
@@ -176,6 +194,11 @@ function CardapioPublicoPage() {
   const cardapio = cardapioQ.data;
   const categorias = todas;
   const nome = cardapio?.nome ?? tenant?.nome ?? slug;
+  // Vitrine (ex.: confeitaria): sem reserva de mesa, cada item leva ao WhatsApp da casa.
+  const catalogo = cardapio?.modo_catalogo === true && !!cardapio.whatsapp;
+  const pedirGeral = catalogo ? linkWhatsAppPedido(cardapio!.whatsapp!, nome) : null;
+  const pedirItem = (i: ItemCardapio) =>
+    catalogo ? linkWhatsAppPedido(cardapio!.whatsapp!, nome, i) : null;
 
   const reservar = (
     <a
@@ -210,9 +233,17 @@ function CardapioPublicoPage() {
     return (
       <PublicShell nome={nome}>
         <EstadoPublico
-          titulo="Cardápio indisponível por enquanto"
-          texto="Este restaurante ainda não publicou o cardápio. Você já pode reservar sua mesa."
-          acao={reservar}
+          titulo={
+            tenant?.modo_catalogo
+              ? "Catálogo indisponível por enquanto"
+              : "Cardápio indisponível por enquanto"
+          }
+          texto={
+            tenant?.modo_catalogo
+              ? "Em breve os produtos estarão por aqui."
+              : "Este restaurante ainda não publicou o cardápio. Você já pode reservar sua mesa."
+          }
+          acao={tenant?.modo_catalogo ? undefined : reservar}
         />
       </PublicShell>
     );
@@ -240,7 +271,12 @@ function CardapioPublicoPage() {
   );
 
   return (
-    <PublicShell nome={nome} subtitulo="Cardápio" capa={voltar} className="max-w-3xl pb-28">
+    <PublicShell
+      nome={nome}
+      subtitulo={catalogo ? "Catálogo" : "Cardápio"}
+      capa={voltar}
+      className="max-w-3xl pb-28"
+    >
       {previa && (
         <p className="mb-4 rounded-lg border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
           Pré-visualização para você. O cliente só vê o cardápio depois de publicado.
@@ -256,8 +292,8 @@ function CardapioPublicoPage() {
             type="search"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar no cardápio"
-            aria-label="Buscar no cardápio"
+            placeholder={catalogo ? "Buscar no catálogo" : "Buscar no cardápio"}
+            aria-label={catalogo ? "Buscar no catálogo" : "Buscar no cardápio"}
             className="h-11 w-full rounded-[10px] border border-input bg-card pl-10 pr-10 text-base focus-visible:border-blue-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30 md:text-sm"
           />
           {busca && (
@@ -364,20 +400,69 @@ function CardapioPublicoPage() {
         })}
       </div>
 
+      {catalogo && (
+        <PedidoSheet
+          aberto={pedidoAberto && pedido.length > 0}
+          onFechar={() => setPedidoAberto(false)}
+          pedido={pedido}
+          onAlterar={(id, d) => atualizar((p) => alterarQtd(p, id, d))}
+          onLimpar={() => atualizar(() => [])}
+          enviarHref={linkWhatsAppPedidoCompleto(cardapio!.whatsapp!, nome, pedido)}
+        />
+      )}
       <ItemDetalhe
         item={aberto?.item ?? null}
         categoria={aberto?.categoria}
         onFechar={fecharItem}
+        pedirHref={aberto ? pedirItem(aberto.item) : null}
+        onAdicionar={
+          catalogo && aberto
+            ? (qtd) => {
+                atualizar((p) =>
+                  adicionarAoPedido(
+                    p,
+                    {
+                      id: aberto.item.id,
+                      nome: aberto.item.nome,
+                      preco_centavos: aberto.item.preco_centavos,
+                    },
+                    qtd,
+                  ),
+                );
+                fecharItem();
+              }
+            : undefined
+        }
       />
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-5 py-3 backdrop-blur safe-bottom">
         <div className="mx-auto max-w-xl">
-          <a
-            href={reservarHref}
-            className="flex h-12 w-full items-center justify-center rounded-lg bg-primary text-[15px] font-semibold text-primary-foreground hover:bg-blue-700"
-          >
-            Reservar mesa
-          </a>
+          {catalogo && pedido.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setPedidoAberto(true)}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#1FA855] text-[15px] font-semibold text-white hover:bg-[#188a45]"
+            >
+              <IconeWhatsApp className="h-5 w-5" /> Ver pedido ({totalItens(pedido)}{" "}
+              {totalItens(pedido) === 1 ? "item" : "itens"})
+            </button>
+          ) : pedirGeral ? (
+            <a
+              href={pedirGeral}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#1FA855] text-[15px] font-semibold text-white hover:bg-[#188a45]"
+            >
+              <IconeWhatsApp className="h-5 w-5" /> Fazer pedido pelo WhatsApp
+            </a>
+          ) : (
+            <a
+              href={reservarHref}
+              className="flex h-12 w-full items-center justify-center rounded-lg bg-primary text-[15px] font-semibold text-primary-foreground hover:bg-blue-700"
+            >
+              Reservar mesa
+            </a>
+          )}
         </div>
       </div>
     </PublicShell>

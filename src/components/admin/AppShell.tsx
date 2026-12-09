@@ -1,8 +1,10 @@
 import { useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useShellMode } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
+import { getTenantBySlug } from "@/lib/tenant";
 import { MobileNavigation } from "./MobileNavigation";
 import { Onboarding } from "./Onboarding";
 import { Sidebar } from "./Sidebar";
@@ -26,6 +28,13 @@ export function AppShell({
 }) {
   const navigate = useNavigate();
   const mode = useShellMode();
+  // Vitrine (confeitaria etc.): menu enxuto, sem reservas nem agenda.
+  const tenantQ = useQuery({
+    queryKey: ["tenant", slug],
+    queryFn: () => getTenantBySlug(slug),
+    staleTime: 5 * 60_000,
+  });
+  const catalogo = tenantQ.data?.modo_catalogo === true;
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -41,6 +50,7 @@ export function AppShell({
           active={active}
           onSignOut={signOut}
           variant={mode === "rail" ? "rail" : "full"}
+          catalogo={catalogo}
         />
       )}
 
@@ -64,8 +74,10 @@ export function AppShell({
         </main>
       </div>
 
-      {mode === "bottom" && <MobileNavigation slug={slug} active={active} onSignOut={signOut} />}
-      <Onboarding slug={slug} />
+      {mode === "bottom" && (
+        <MobileNavigation slug={slug} active={active} onSignOut={signOut} catalogo={catalogo} />
+      )}
+      {!catalogo && <Onboarding slug={slug} />}
     </div>
   );
 }
