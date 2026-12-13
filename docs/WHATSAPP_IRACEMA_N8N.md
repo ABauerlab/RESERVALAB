@@ -447,11 +447,26 @@ mensagens corta esses pares ao meio e o Gemini responde 400 ("function call turn
 after a user turn or after a function response turn"); o agente repetia até `Max iterations`.
 **Correção**: trigger `ia_chat_sem_rastro` nas duas tabelas de memória (WhatsApp e Instagram) descarta
 mensagens `tool` e `ai` com `tool_calls`; a memória guarda só as falas. Migration
-`20261209150000`. Se o erro 400 voltar, conferir se o trigger existe. Modelo do nó "Google Gemini
-Chat Model" segue `models/gemini-3.5-flash-lite`: testado com os casos que falhavam, sem Plano B.
+`20261209150000`. Se o erro 400 voltar, conferir se o trigger existe.
 
-**Plano B** (rede de segurança): no nó **Dona Iracema (Agente)**, `retryOnFail` (2 tentativas),
-`maxIterations = 6` e `onError = continueErrorOutput`. A saída de erro vai para **Plano B (agente
+**Plano B** (rede de segurança): no nó **Dona Iracema (Agente)**, `retryOnFail` desligado,
+`maxIterations = 4` e `onError = continueErrorOutput` (travas de 11/12). A saída de erro vai para **Plano B (agente
 falhou)**, que responde um texto fixo ao cliente ("já passei para a nossa equipe") e para **Avisar
 dono: agente falhou**, que manda telefone e mensagem ao WhatsApp do dono. Invariante: a saída 1 do
 agente deve estar ligada a "Plano B (agente falhou)". Aviso de falha recebido = responder à mão.
+
+## Modelo do agente: Gemini 3.1 flash-lite (13/12/2026)
+
+**Invariante**: o nó "Google Gemini Chat Model" usa `models/gemini-3.1-flash-lite` (retry do modelo 2
+tentativas), `maxIterations = 4`, timeout do workflow 120s, retry do agente desligado. O mesmo modelo
+roda na Iracema Instagram.
+
+**Por que saiu o 3.5 flash-lite**: às 11:27 de 13/12 a mensagem "Para hoje. É necessário a reserva?"
+(com histórico "Olá, quero fazer uma reserva!" / "Para qual dia...") caiu no Plano B (execução 327148).
+O 3.5 respondeu 4 vezes seguidas com a mesma chamada de ferramenta (35 tokens, texto vazio), nenhum nó
+de ferramenta executou e o agente estourou `Max iterations (4)`. Reproduzido numa cópia desativada com o
+mesmo prompt e as 9 ferramentas (escritas e avisos em stub): 3.5 falhou igual; 3.1 chamou
+"Consultar agenda" com a data de hoje e respondeu, em 3 de 3 rodadas. Também passaram na cópia com a 3.1
+os cenários de eventos (Consultar eventos em destaque) e de cancelamento (Cancelar reserva). O nome da
+função que o 3.5 tentou chamar não fica registrado no n8n; a causa exata não foi confirmada.
+Não voltar para o 3.5 sem repetir esse teste ("Para hoje. É necessário a reserva?" com histórico).
