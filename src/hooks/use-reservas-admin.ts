@@ -154,9 +154,10 @@ export function useReservaActions(
     onError: (err: unknown) => {
       const msg = err instanceof Error ? err.message : "";
       if (msg === "EVENTO_EM_NEGOCIACAO")
-        toast.error("Essa reserva está em negociação com a equipe — não dá para pedir confirmação ao cliente ainda.");
-      else if (msg === "RESERVA_NAO_PENDENTE")
-        toast.error("Essa reserva não está mais pendente.");
+        toast.error(
+          "Essa reserva está em negociação com a equipe — não dá para pedir confirmação ao cliente ainda.",
+        );
+      else if (msg === "RESERVA_NAO_PENDENTE") toast.error("Essa reserva não está mais pendente.");
       else toast.error("Não foi possível solicitar a confirmação.");
     },
   });

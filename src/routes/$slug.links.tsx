@@ -287,7 +287,12 @@ function HubPublicoPage() {
 
             <p className="mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
               powered by
-              <TegglyLogo width={72} height={17} className="h-[17px] w-[72px]" />
+              <TegglyLogo
+                width={72}
+                height={17}
+                className="h-[17px] w-[72px]"
+                linkClassName="-my-3.5 min-h-11 min-w-11 items-center justify-center"
+              />
             </p>
           </div>
 
