@@ -10,7 +10,7 @@ import { EstadoPublico, PublicShell } from "@/components/public/PublicShell";
 import { buildHubItens, fetchHub, type HubItem } from "@/lib/hub";
 import { iconeUrlSegura } from "@/lib/hub-icons";
 import { carregarOg, montarOg } from "@/lib/og";
-import { fetchProximoEvento } from "@/lib/eventos";
+import { fetchProximoEvento, ingressoDoEvento } from "@/lib/eventos";
 import { urlDeMapaValida } from "@/lib/mapa";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
@@ -128,6 +128,8 @@ function HubPublicoPage() {
   const evento = eventoQ.data
     ? { ...partesData(eventoQ.data.data), hora: horaCurta(eventoQ.data.horario) }
     : null;
+  // Evento com ingresso (ex.: Shotgun): o atalho vai direto para a compra, nao para a reserva.
+  const ingresso = ingressoDoEvento(eventoQ.data?.descricao);
   const endereco = hub.endereco?.trim() || null;
   const descricao = hub.descricao?.trim() || null;
 
@@ -199,7 +201,12 @@ function HubPublicoPage() {
                 </HubBotao>
               )}
               {evento && (
-                <HubBotao href={`/${slug}`} variante="evento" indice={1}>
+                <HubBotao
+                  href={ingresso ?? `/${slug}`}
+                  externo={!!ingresso}
+                  variante="evento"
+                  indice={1}
+                >
                   <span
                     aria-hidden="true"
                     className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary leading-none text-white shadow-sm"
