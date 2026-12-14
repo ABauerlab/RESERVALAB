@@ -291,7 +291,7 @@ function HubPublicoPage() {
                 width={72}
                 height={17}
                 className="h-[17px] w-[72px]"
-                linkClassName="min-h-11 min-w-11 items-center justify-center"
+                linkClassName="-my-3.5 min-h-11 min-w-11 items-center justify-center"
               />
             </p>
           </div>
