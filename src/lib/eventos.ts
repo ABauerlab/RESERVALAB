@@ -26,3 +26,12 @@ export async function fetchProximoEvento(slug: string): Promise<EventoPublico | 
   if (error) throw error;
   return ((Array.isArray(data) ? data[0] : null) as EventoPublico | null) ?? null;
 }
+
+/**
+ * Link de ingresso do evento: primeira URL https na descricao (ex.: Shotgun). Quando existe, o
+ * atalho do Link Hub leva direto para ela; sem URL, segue para a pagina de reservas.
+ */
+export function ingressoDoEvento(descricao: string | null | undefined): string | null {
+  const m = descricao?.match(/https:\/\/[^\s<>"')]+/i);
+  return m ? m[0].replace(/[.,;:!?]+$/, "") : null;
+}
