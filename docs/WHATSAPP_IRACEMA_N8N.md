@@ -455,3 +455,20 @@ Chat Model" segue `models/gemini-3.5-flash-lite`: testado com os casos que falha
 falhou)**, que responde um texto fixo ao cliente ("já passei para a nossa equipe") e para **Avisar
 dono: agente falhou**, que manda telefone e mensagem ao WhatsApp do dono. Invariante: a saída 1 do
 agente deve estar ligada a "Plano B (agente falhou)". Aviso de falha recebido = responder à mão.
+
+## Pagode da Iracema, 25/12/2026 (14/12/2026)
+
+Migration `20261214120000_iracema_pagode_natal_25_12.sql`.
+
+- **Base**: bloco `## Sexta 25/12/2026 - Pagode da Iracema (Seu Natal é aqui)` (14h às 22h, Banda + Amor e DJ Tutu,
+  sem almoço, em pé, sem reserva e sem link de reservas, Shotgun, rodada dupla 14h às 16h, só espeto,
+  regras de aniversariante). O bloco "Casa fechada" agora fecha 24/12 e 26/12 a 03/01 (25/12 é exceção). A
+  limpeza automática remove o bloco depois de 25/12.
+- **Agenda**: 25/12 segue bloqueada para reservas (motivo trocado para o pagode). Evento cadastrado em
+  `eventos_destaque` (a ferramenta de eventos traz).
+- **Hub** (`/iracema/links`, link da bio): link do Shotgun em `hub_links` (destaque, ordem 2). Links vencidos de
+  20/11 e 28/11 foram desativados (`ativo = false`).
+- **Aviso ao dono**: o nó "Avisar dono: cupom de aniversariante" virou **"Avisar dono: pedido do pagode 25/12"**
+  nos workflows do WhatsApp (`nAlZi521cF2d41xs`) e do Instagram (`JLGWamYc0j3tFuEb`). Texto enviado ao WhatsApp
+  do dono: `PAGODE 25/12 | Origem: [WhatsApp ou Instagram] | Cliente: [nome] | Contato: [número ou @] | Pedido: [resumo]`.
+  Depois de 25/12, remover o nó ou reaproveitá-lo para o próximo evento.
