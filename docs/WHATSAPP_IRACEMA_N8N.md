@@ -472,3 +472,14 @@ Migration `20261214120000_iracema_pagode_natal_25_12.sql`.
   nos workflows do WhatsApp (`nAlZi521cF2d41xs`) e do Instagram (`JLGWamYc0j3tFuEb`). Texto enviado ao WhatsApp
   do dono: `PAGODE 25/12 | Origem: [WhatsApp ou Instagram] | Cliente: [nome] | Contato: [número ou @] | Pedido: [resumo]`.
   Depois de 25/12, remover o nó ou reaproveitá-lo para o próximo evento.
+
+## Dia com evento e agenda bloqueada (15/12/2026)
+
+No `systemMessage` do nó **Dona Iracema (Agente)** (WhatsApp, `options.systemMessage`), a regra "agenda bloqueada"
+ganhou uma **EXCEÇÃO (dia com evento)**: se a seção 23 da base trouxer um evento para a data (hoje, o Pagode da
+Iracema de 25/12), a IA não responde só "reservas fechadas". Ela conta tudo do evento, diz que não há reserva de
+mesa (evento em pé), envia o link do ingresso sem perguntar antes (exceção à regra de links) e, se for
+aniversário, passa a condição, pede o nome completo e chama **Avisar dono: pedido do pagode 25/12**. Não usa
+"Avisar equipe" para o pagode. O resto do prompt ficou idêntico (conferido por diff do texto armazenado).
+Publicado: `activeVersionId` = `versionId` = `76ee0015-75d4-45dd-ab78-0b8d62baa0d4`. O Instagram já tinha essa regra.
+Depois de 25/12, remover a exceção junto com o bloco do pagode da base.
