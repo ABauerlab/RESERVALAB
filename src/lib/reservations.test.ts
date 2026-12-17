@@ -130,23 +130,18 @@ describe("horariosDisponiveis", () => {
     expect(slots[slots.length - 1]).toBe("17:00");
   });
 
-  it("não inclui horários estendidos para grupos de até 30 pessoas", () => {
-    const slots = horariosDisponiveis("2026-08-17", 30);
-    expect(slots).not.toContain("08:00");
-    expect(slots).not.toContain("15:30");
-  });
-
-  it("inclui horários estendidos em dia útil para grupos acima de 30 pessoas", () => {
-    const slots = horariosDisponiveis("2026-08-17", 31);
-    expect(slots[0]).toBe("08:00");
-    expect(slots[slots.length - 1]).toBe("23:00");
-    expect(slots).toContain("11:00"); // base ainda presente
-  });
-
-  it("inclui horários estendidos de fim de semana para grupos grandes", () => {
-    const slots = horariosDisponiveis("2026-08-15", 50); // sábado
-    expect(slots[0]).toBe("09:00");
-    expect(slots[slots.length - 1]).toBe("23:00");
+  it("nunca oferece horário fora do expediente, qualquer que seja a quantidade", () => {
+    for (const qtd of [2, 30, 31, 50, 80]) {
+      const semana = horariosDisponiveis("2026-08-17", qtd); // segunda-feira
+      expect(semana[0]).toBe("11:00");
+      expect(semana[semana.length - 1]).toBe("15:00");
+      expect(semana).not.toContain("08:00");
+      expect(semana).not.toContain("15:30");
+      expect(semana).not.toContain("23:00");
+      const sabado = horariosDisponiveis("2026-08-15", qtd); // sábado
+      expect(sabado[0]).toBe("12:00");
+      expect(sabado[sabado.length - 1]).toBe("17:00");
+    }
   });
 
   it("não duplica horários quando base e extras se sobrepõem, e mantém ordem crescente", () => {
@@ -201,10 +196,17 @@ describe("horariosDisponiveis", () => {
     expect(slots[slots.length - 1]).toBe("15:00");
   });
 
-  it("não aplica o horário-limite a grupos grandes (acima de 30 pessoas)", () => {
+  it("aplica o horário-limite também a grupos grandes (acima de 30 pessoas)", () => {
     const slots = horariosDisponiveis("2026-08-17", 40, { semana: "13:00" });
-    expect(slots).toContain("13:30");
-    expect(slots[slots.length - 1]).toBe("23:00");
+    expect(slots[slots.length - 1]).toBe("13:00");
+    expect(slots).not.toContain("13:30");
+    expect(slots).not.toContain("23:00");
+  });
+
+  it("horário especial da data vale para qualquer quantidade", () => {
+    const slots = horariosDisponiveis("2026-12-23", 60, { semana: "13:00" }, false, "16:00:00");
+    expect(slots[0]).toBe("11:00");
+    expect(slots[slots.length - 1]).toBe("16:00");
   });
 
   it("feriado em dia de semana usa a janela de horário de fim de semana", () => {

@@ -177,17 +177,27 @@ export type HorarioLimites = {
 };
 
 /**
- * Horários oferecidos ao cliente para uma data (YYYY-MM-DD).
- * Padrão: seg–sex 11h–15h, sáb–dom 12h–17h.
- * Acima de 30 pessoas, opções adicionais entram na mesma lista.
+ * Abertura para reservas de mesa e aniversário: seg-sex 11h, sáb/dom/feriado 12h.
+ * Espelha `public.reserva_abertura()` no banco (mesma regra nos dois lados).
+ */
+export const ABERTURA_SEMANA = "11:00";
+export const ABERTURA_FIM_DE_SEMANA = "12:00";
+
+/**
+ * Horários oferecidos ao cliente para uma data (YYYY-MM-DD) em reservas de mesa e aniversário.
+ * Padrão: seg–sex 11h–15h, sáb–dom 12h–17h, sempre limitado ao horário-limite cadastrado.
  *
- * `limites` permite que cada empresa antecipe o corte (ex.: parar de aceitar
- * reservas 1-2h antes do fechamento, para as mesas não ficarem ocupadas até
- * a casa fechar). Só afeta a janela de capacidade normal (até 30 pessoas) —
- * grupos maiores usam horários estendidos à parte.
+ * A lista NUNCA passa do horário-limite do dia, qualquer que seja a quantidade de pessoas: o
+ * servidor (`criar_reserva`) recusa mesa/aniversário fora dessa janela, então oferecer outro
+ * horário só levaria o cliente a escolher e tomar erro depois. Fora do expediente só existe
+ * evento, que não escolhe horário no formulário. `quantidade` fica na assinatura por
+ * compatibilidade e não altera a janela.
  *
- * `feriado` faz a data ser tratada como fim de semana (mesma janela e mesmo
- * horário-limite), independente do dia da semana em que ela realmente cai.
+ * `limites` permite que cada empresa antecipe o corte (ex.: parar de aceitar reservas 1-2h antes
+ * do fechamento).
+ *
+ * `feriado` faz a data ser tratada como fim de semana (mesma janela e mesmo horário-limite),
+ * independente do dia da semana em que ela realmente cai.
  *
  * `limiteEspecial` é o horário-limite cadastrado para essa data específica (tabela
  * `horarios_especiais`, ex.: sexta com bar à noite). Quando existe, substitui o limite normal do
@@ -195,7 +205,7 @@ export type HorarioLimites = {
  */
 export function horariosDisponiveis(
   dataIso: string,
-  quantidade: number,
+  _quantidade: number,
   limites?: HorarioLimites,
   feriado?: boolean,
   limiteEspecial?: string | null,
@@ -204,23 +214,12 @@ export function horariosDisponiveis(
   const [y, m, d] = dataIso.split("-").map(Number);
   const dia = new Date(y!, (m ?? 1) - 1, d!).getDay(); // 0=dom, 6=sáb
   const fimDeSemana = feriado || dia === 0 || dia === 6;
+  const abertura = fimDeSemana ? ABERTURA_FIM_DE_SEMANA : ABERTURA_SEMANA;
 
-  const fimPadrao = fimDeSemana ? "17:00" : "15:00";
-
-  if (quantidade <= 30) {
-    const especial = limiteEspecial?.slice(0, 5);
-    if (especial) return slots(fimDeSemana ? "12:00" : "11:00", especial);
-    const limiteSabado = dia === 6 ? limites?.sabado?.slice(0, 5) : undefined;
-    if (limiteSabado) return slots("12:00", limiteSabado);
-    const limite = (fimDeSemana ? limites?.fimDeSemana : limites?.semana)?.slice(0, 5);
-    const fim = limite || fimPadrao;
-    return fimDeSemana ? slots("12:00", fim) : slots("11:00", fim);
-  }
-
-  const base = fimDeSemana ? slots("12:00", fimPadrao) : slots("11:00", fimPadrao);
-  const extras = fimDeSemana
-    ? [...slots("09:00", "11:30"), ...slots("17:30", "23:00")]
-    : [...slots("08:00", "10:30"), ...slots("15:30", "23:00")];
-
-  return Array.from(new Set([...base, ...extras])).sort();
+  const especial = limiteEspecial?.slice(0, 5);
+  if (especial) return slots(abertura, especial);
+  const limiteSabado = dia === 6 ? limites?.sabado?.slice(0, 5) : undefined;
+  if (limiteSabado) return slots(abertura, limiteSabado);
+  const limite = (fimDeSemana ? limites?.fimDeSemana : limites?.semana)?.slice(0, 5);
+  return slots(abertura, limite || (fimDeSemana ? "17:00" : "15:00"));
 }

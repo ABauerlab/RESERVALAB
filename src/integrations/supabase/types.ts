@@ -1366,6 +1366,12 @@ export type Database = {
         Returns: boolean
       }
       ia_whatsapp_estado: { Args: { _slug: string }; Returns: Json }
+      ia_instagram_estado: { Args: { _slug: string }; Returns: Json }
+      ia_instagram_definir_global: { Args: { _ativo: boolean; _slug: string }; Returns: Json }
+      ia_instagram_definir_conversa: {
+        Args: { _horas?: number; _igsid: string; _pausado: boolean; _slug: string }
+        Returns: Json
+      }
       lista_reservas_confirmadas_grupo: {
         Args: { _slug: string }
         Returns: {

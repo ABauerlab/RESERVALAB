@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { chaveTelefone, conversaPausada, descreverPausa, parseIaEstado } from "./ia-whatsapp";
+import {
+  chaveTelefone,
+  conversaPausada,
+  descreverPausa,
+  parseIaEstado,
+  parseIaInstagramEstado,
+} from "./ia-whatsapp";
 
 describe("ia-whatsapp", () => {
   it("parseia o estado e trata ausência como ligado", () => {
@@ -40,5 +46,20 @@ describe("ia-whatsapp", () => {
     expect(
       descreverPausa({ telefone: "1", pausadoAte: "2026-11-19T12:00:00Z", criadoEm: "" }, agora),
     ).toMatch(/^até /);
+  });
+
+  it("parseia o estado do agente do Instagram e trata ausência como ligado", () => {
+    expect(parseIaInstagramEstado(null)).toEqual({ ativo: true, conversas: [] });
+    const e = parseIaInstagramEstado({
+      ativo: false,
+      conversas: [
+        { igsid: "123", ultimo_texto: "oi", ultima_msg_em: "2026-12-17T10:00:00Z", pausada: true },
+        {},
+      ],
+    });
+    expect(e.ativo).toBe(false);
+    expect(e.conversas).toHaveLength(1);
+    expect(e.conversas[0].pausada).toBe(true);
+    expect(e.conversas[0].ultimoTexto).toBe("oi");
   });
 });

@@ -160,9 +160,17 @@ function ReservarPage() {
     [especiaisQ.data, data],
   );
 
+  // Dia inteiro bloqueado (casa fechada, evento sem mesa, agenda lotada): nenhum horário é listado.
+  const diaFechado = useMemo(
+    () =>
+      !!data &&
+      (bloqueiosQ.data ?? []).some((b) => b.data === data && !b.hora_inicio && !b.hora_fim),
+    [bloqueiosQ.data, data],
+  );
+
   const horariosOpcoes = useMemo(
     () =>
-      precisaHorario
+      precisaHorario && !diaFechado
         ? horariosDisponiveis(
             data,
             quantidade,
@@ -188,6 +196,7 @@ function ReservarPage() {
       ehFeriado,
       limiteEspecialDoDia,
       bloqueiosQ.data,
+      diaFechado,
     ],
   );
 
@@ -499,6 +508,16 @@ function ReservarPage() {
               </Field>
             )}
           </div>
+
+          {precisaHorario &&
+            !!data &&
+            !diaFechado &&
+            !capQ.isFetching &&
+            horariosOpcoes.length === 0 && (
+              <p className="-mt-2 text-xs text-destructive">
+                Não há horários disponíveis nessa data. Escolha outro dia.
+              </p>
+            )}
 
           {precisaHorario && ehFeriado && (
             <p className="-mt-2 text-xs text-brand">

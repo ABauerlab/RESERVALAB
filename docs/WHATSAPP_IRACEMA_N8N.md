@@ -483,3 +483,42 @@ aniversário, passa a condição, pede o nome completo e chama **Avisar dono: pe
 "Avisar equipe" para o pagode. O resto do prompt ficou idêntico (conferido por diff do texto armazenado).
 Publicado: `activeVersionId` = `versionId` = `76ee0015-75d4-45dd-ab78-0b8d62baa0d4`. O Instagram já tinha essa regra.
 Depois de 25/12, remover a exceção junto com o bloco do pagode da base.
+
+## Auditoria de 17/12/2026 (WhatsApp, Instagram, horários, Simone)
+
+Migration `20261217120000_iracema_horarios_simone_instagram_pausa.sql` (aditiva, idempotente, testada com
+rollback antes de aplicar).
+
+**Causas reais do aviso "não consegue responder"** (execuções 359565, 360425 e 362521 caíram no Plano B; o
+n8n mostra essas execuções como `success` porque o erro vai pela saída de erro do agente):
+- `Max iterations (4)`: o limite tinha caído para 4 e fluxos de 3 ferramentas (consultar, agenda, criar ou
+  alterar) mais a resposta final estouravam. Voltou a **6** (limite seguro mantido; nunca remover).
+- Conflito de prompt: o texto dizia "reserva é sempre feita pelo site" enquanto a ferramenta
+  **Criar reserva (sistema)** existia e nem estava documentada no prompt. Agora o prompt tem o caminho curto
+  (agenda uma vez, coletar, criar uma vez), a janela real de horário e um "orçamento de ferramentas".
+- `Consultar reservas do cliente` pedia o telefone à IA (`$fromAI`); agora usa o telefone do WhatsApp.
+- `Consultar agenda` quebrava com data inválida; agora só aceita `AAAA-MM-DD` válido.
+
+**Instagram** (`JLGWamYc0j3tFuEb`): antes não tinha pausa, Plano B, limite de iterações nem aviso de falha, e a
+ferramenta de base lia `base_conhecimento_do_tenant` (sem o bloco DADOS AO VIVO). Agora:
+`Gate Instagram (pausa e duplicadas)` → `IA Instagram pode responder?` antes do agente
+(`ia_instagram_gate`: chave geral, pausa por conversa e descarte de `mid` repetido), `maxIterations = 6`,
+saída de erro → `Plano B Instagram (agente falhou)` + `Avisar dono: agente Instagram falhou`, envio com saída
+de erro → `Avisar dono: envio Instagram falhou`, corte por **bytes** (limite de 1000 bytes do Instagram),
+`base_conhecimento_final`, `executionTimeout = 120`. Painel: Configurações > Atendente do Instagram.
+Funções: `ia_instagram_estado`, `ia_instagram_definir_global`, `ia_instagram_definir_conversa`.
+Invariante: todo nó novo que responda cliente no Instagram passa pelo gate.
+
+**Horários**: `reserva_abertura(tenant, data)` (11h seg a sex, 12h sáb, dom e feriado) e a abertura passa a
+valer em `criar_reserva`, `agente_criar_reserva` e `agente_alterar_reserva` (`HORARIO_ANTES_DA_ABERTURA`).
+O formulário do site nunca lista horário fora da janela (antes, mesa/aniversário com mais de 30 pessoas
+mostrava 8h às 23h e o servidor recusava). `ia_contexto_ao_vivo` traz a janela real, feriados, horários
+especiais e as datas sem reserva; WhatsApp e Instagram leem o mesmo bloco.
+
+**Simone**: o contato só vale para evento com **mais de 50 pessoas** (ou casamento). Até 50 pessoas, e fechar a
+casa com grupo menor pagando o valor de 50, não passa o contato (a IA conduz e, no WhatsApp, chama
+`Avisar equipe` uma vez). Ajustado na base, nos dois prompts, na descrição de `Avisar equipe` e no workflow
+`dDPeaXwp0zAOXxw9` (reconfirmação, que usava 30+).
+
+**Validação**: edições salvas como rascunho e exercitadas com `test_workflow` (envios e alertas fixados, nenhuma
+mensagem real) antes de publicar; WhatsApp teve `activeVersionId` = `versionId` = `4c53841a-dd3d-4f65-af55-258bae424ff1`.

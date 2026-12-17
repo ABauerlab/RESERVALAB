@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Bot, BotOff, Loader2 } from "lucide-react";
 
-import { useIaWhatsapp } from "@/hooks/use-ia-whatsapp";
+import { useIaInstagram, useIaWhatsapp } from "@/hooks/use-ia-whatsapp";
 import { chaveTelefone, conversaPausada, descreverPausa } from "@/lib/ia-whatsapp";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -164,5 +164,87 @@ export function IaPausaBotao({
     >
       {pausada ? <BotOff className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
     </button>
+  );
+}
+
+/** Cartão do agente do Instagram (Configurações): chave geral + conversas recentes com pausa. */
+export function IaInstagramCard({ slug }: { slug: string }) {
+  const { estadoQ, estado, definirGlobal, definirConversa } = useIaInstagram(slug);
+
+  if (estadoQ.isLoading) {
+    return <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />;
+  }
+  if (estadoQ.isError || !estado) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Não foi possível carregar o estado da atendente do Instagram agora. Tente de novo em
+        instantes.
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="font-medium">Atendente do Instagram (IA)</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {estado.ativo
+              ? "Respondendo as mensagens que chegam no Direct do Instagram da casa."
+              : "Desligada: nenhuma mensagem do Direct é respondida automaticamente."}
+          </p>
+        </div>
+        <Switch
+          checked={estado.ativo}
+          disabled={definirGlobal.isPending}
+          onCheckedChange={(v) => definirGlobal.mutate(v)}
+          aria-label="Atendente do Instagram ligada"
+        />
+      </div>
+
+      <div className="border-t border-border/60 pt-5">
+        <p className="font-medium">Pausar só uma conversa</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Conversas recentes do Direct. Pause a de quem você está atendendo direto no Instagram.
+        </p>
+        {estado.conversas.length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Nenhuma conversa recente ainda. Elas aparecem aqui assim que alguém escrever no Direct.
+          </p>
+        ) : (
+          <ul className="mt-3 divide-y divide-border/60 rounded-lg border border-border">
+            {estado.conversas.map((c) => (
+              <li key={c.igsid} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{c.ultimoTexto || "(sem texto)"}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {c.pausada
+                      ? `Pausada ${descreverPausa({ telefone: c.igsid, pausadoAte: c.pausadoAte, criadoEm: "" })}`
+                      : `Última mensagem ${new Date(c.ultimaMsgEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`}
+                    {" · "}ID {c.igsid.slice(-6)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={definirConversa.isPending}
+                  onClick={() => definirConversa.mutate({ igsid: c.igsid, pausado: !c.pausada })}
+                  className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium transition-colors hover:bg-accent xl:h-9"
+                >
+                  {c.pausada ? (
+                    <>
+                      <Bot className="h-4 w-4" /> Religar
+                    </>
+                  ) : (
+                    <>
+                      <BotOff className="h-4 w-4" /> Pausar
+                    </>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
   );
 }
