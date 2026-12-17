@@ -50,3 +50,38 @@ export function descreverPausa(p: ConversaPausada, agora = new Date()): string {
   if (Number.isNaN(fim.getTime()) || fim <= agora) return "expirada";
   return `até ${fim.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`;
 }
+
+/* ---------- Agente do Instagram (mesmo padrão: chave geral + pausa por conversa) ---------- */
+
+export type ConversaInstagram = {
+  igsid: string;
+  ultimoTexto: string;
+  ultimaMsgEm: string;
+  pausada: boolean;
+  pausadoAte: string | null;
+};
+
+export type IaInstagramEstado = {
+  ativo: boolean;
+  conversas: ConversaInstagram[];
+};
+
+export function parseIaInstagramEstado(raw: unknown): IaInstagramEstado {
+  const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const lista = Array.isArray(o.conversas) ? o.conversas : [];
+  return {
+    ativo: o.ativo !== false,
+    conversas: lista
+      .map((c) => {
+        const r = (c ?? {}) as Record<string, unknown>;
+        return {
+          igsid: String(r.igsid ?? ""),
+          ultimoTexto: String(r.ultimo_texto ?? ""),
+          ultimaMsgEm: String(r.ultima_msg_em ?? ""),
+          pausada: r.pausada === true,
+          pausadoAte: typeof r.pausado_ate === "string" ? r.pausado_ate : null,
+        };
+      })
+      .filter((c) => c.igsid),
+  };
+}
