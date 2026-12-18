@@ -522,3 +522,18 @@ casa com grupo menor pagando o valor de 50, não passa o contato (a IA conduz e,
 
 **Validação**: edições salvas como rascunho e exercitadas com `test_workflow` (envios e alertas fixados, nenhuma
 mensagem real) antes de publicar; WhatsApp teve `activeVersionId` = `versionId` = `4c53841a-dd3d-4f65-af55-258bae424ff1`.
+
+### Correção de 18/12/2026: aviso "não consegue responder" que continuou (causa raiz real)
+
+O limite de iterações era sintoma. A causa raiz era a ferramenta **Consultar agenda (bloqueios e lotacao)**: a
+descrição do `$fromAI` tinha parênteses e vírgulas aninhadas e a ferramenta **nunca executava**. O modelo repetia
+a mesma chamada, o prompt não crescia (mesmo `promptTokens` em todas as iterações) até estourar o limite, e a
+execução caía no Plano B (aparece como `success` no n8n). Reproduzido e corrigido com `test_workflow`: com a
+descrição simples a agenda roda e o agente responde em 2 a 3 iterações. Regra: **nunca usar parênteses nem
+descrições longas no `$fromAI`**; revisadas as de Criar reserva, Alterar reserva e Avisar dono (pagode).
+Para diagnosticar: se uma execução tem 6 runs do Gemini e nenhum nó de ferramenta em `runData`, é isto.
+
+Também: a agenda devolve `situacao_da_data` (ABERTA_PARA_RESERVAS, FECHADA_PARA_RESERVAS_DIA_INTEIRO,
+FAIXA_DE_HORARIO_BLOQUEADA, SEM_DATA_VALIDA) e `janela_reserva` (dia da semana, abertura e último horário aceito,
+função `reserva_janela_do_dia`), porque o modelo errava o dia da semana e dizia "fechado" para data livre. O mesmo
+vale para o Instagram. Versões publicadas: WhatsApp e Instagram com `activeVersionId` igual ao `versionId`.
