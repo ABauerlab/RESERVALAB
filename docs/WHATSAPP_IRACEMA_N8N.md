@@ -467,8 +467,11 @@ Migration `20261220120000_iracema_cancela_pagode_fecha_24_12.sql` (aplicada no b
 - **n8n** (publicados): nó "Avisar dono: pedido do pagode 25/12" removido do WhatsApp (`nAlZi521cF2d41xs`)
   e do Instagram (`JLGWamYc0j3tFuEb`); a EXCEÇÃO (dia com evento) saiu do `systemMessage` do WhatsApp.
   Conferido por diff: nenhuma outra mudança no prompt e nenhuma menção a pagode restante.
-- **Pendente fora do código**: posts e stories do pagode já agendados no Postiz (workflows "Iracema - Pagode
-  25/12 ..." criaram os agendamentos) precisam ser apagados lá.
+- **Aviso ao cliente** (migration `20261220130000_iracema_base_aviso_pagode_cancelado_fechamento.sql`): bloco
+  `## Pagode da Iracema de 25/12/2026 - CANCELADO` na base. Quem perguntar do pagode ou ingresso recebe o aviso de
+  cancelamento e de casa fechada até 03/01 (volta 04/01), sem link de ingresso e sem inventar reembolso (WhatsApp
+  aciona "Avisar equipe"; Instagram pede telefone). Remover o bloco quando o assunto esfriar (após 04/01).
+- Posts e stories do pagode no Postiz já foram apagados pelo dono (20/12).
 
 ## Auditoria de 17/12/2026 (WhatsApp, Instagram, horários, Simone)
 
