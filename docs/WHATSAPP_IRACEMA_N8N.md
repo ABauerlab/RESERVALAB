@@ -456,33 +456,22 @@ falhou)**, que responde um texto fixo ao cliente ("já passei para a nossa equip
 dono: agente falhou**, que manda telefone e mensagem ao WhatsApp do dono. Invariante: a saída 1 do
 agente deve estar ligada a "Plano B (agente falhou)". Aviso de falha recebido = responder à mão.
 
-## Pagode da Iracema, 25/12/2026 (14/12/2026)
+## Pagode da Iracema CANCELADO e casa fechada de 24/12 a 03/01 (20/12/2026)
 
-Migration `20261214120000_iracema_pagode_natal_25_12.sql`.
+Migration `20261220120000_iracema_cancela_pagode_fecha_24_12.sql` (aplicada no banco).
 
-- **Base**: bloco `## Sexta 25/12/2026 - Pagode da Iracema (Seu Natal é aqui)` (14h às 22h, Banda + Amor e DJ Tutu,
-  sem almoço, em pé, sem reserva e sem link de reservas, Shotgun, rodada dupla 14h às 16h, só espeto,
-  regras de aniversariante). O bloco "Casa fechada" agora fecha 24/12 e 26/12 a 03/01 (25/12 é exceção). A
-  limpeza automática remove o bloco depois de 25/12.
-- **Agenda**: 25/12 segue bloqueada para reservas (motivo trocado para o pagode). Evento cadastrado em
-  `eventos_destaque` (a ferramenta de eventos traz).
-- **Hub** (`/iracema/links`, link da bio): link do Shotgun em `hub_links` (destaque, ordem 2). Links vencidos de
-  20/11 e 28/11 foram desativados (`ativo = false`).
-- **Aviso ao dono**: o nó "Avisar dono: cupom de aniversariante" virou **"Avisar dono: pedido do pagode 25/12"**
-  nos workflows do WhatsApp (`nAlZi521cF2d41xs`) e do Instagram (`JLGWamYc0j3tFuEb`). Texto enviado ao WhatsApp
-  do dono: `PAGODE 25/12 | Origem: [WhatsApp ou Instagram] | Cliente: [nome] | Contato: [número ou @] | Pedido: [resumo]`.
-  Depois de 25/12, remover o nó ou reaproveitá-lo para o próximo evento.
-
-## Dia com evento e agenda bloqueada (15/12/2026)
-
-No `systemMessage` do nó **Dona Iracema (Agente)** (WhatsApp, `options.systemMessage`), a regra "agenda bloqueada"
-ganhou uma **EXCEÇÃO (dia com evento)**: se a seção 23 da base trouxer um evento para a data (hoje, o Pagode da
-Iracema de 25/12), a IA não responde só "reservas fechadas". Ela conta tudo do evento, diz que não há reserva de
-mesa (evento em pé), envia o link do ingresso sem perguntar antes (exceção à regra de links) e, se for
-aniversário, passa a condição, pede o nome completo e chama **Avisar dono: pedido do pagode 25/12**. Não usa
-"Avisar equipe" para o pagode. O resto do prompt ficou idêntico (conferido por diff do texto armazenado).
-Publicado: `activeVersionId` = `versionId` = `76ee0015-75d4-45dd-ab78-0b8d62baa0d4`. O Instagram já tinha essa regra.
-Depois de 25/12, remover a exceção junto com o bloco do pagode da base.
+- **Base**: o bloco do pagode saiu. O bloco "Casa fechada" agora diz: fechados de 24/12/2026 a 03/01/2027,
+  volta segunda 04/01/2027 (sem exceção em 25/12).
+- **Agenda**: 25/12 continua bloqueada, motivo "Casa fechada: pausa de fim de ano".
+- **Eventos e hub**: evento de 25/12 removido de `eventos_destaque`; link do Shotgun removido de `hub_links`.
+- **n8n** (publicados): nó "Avisar dono: pedido do pagode 25/12" removido do WhatsApp (`nAlZi521cF2d41xs`)
+  e do Instagram (`JLGWamYc0j3tFuEb`); a EXCEÇÃO (dia com evento) saiu do `systemMessage` do WhatsApp.
+  Conferido por diff: nenhuma outra mudança no prompt e nenhuma menção a pagode restante.
+- **Aviso ao cliente** (migration `20261220130000_iracema_base_aviso_pagode_cancelado_fechamento.sql`): bloco
+  `## Pagode da Iracema de 25/12/2026 - CANCELADO` na base. Quem perguntar do pagode ou ingresso recebe o aviso de
+  cancelamento e de casa fechada até 03/01 (volta 04/01), sem link de ingresso e sem inventar reembolso (WhatsApp
+  aciona "Avisar equipe"; Instagram pede telefone). Remover o bloco quando o assunto esfriar (após 04/01).
+- Posts e stories do pagode no Postiz já foram apagados pelo dono (20/12).
 
 ## Auditoria de 17/12/2026 (WhatsApp, Instagram, horários, Simone)
 
