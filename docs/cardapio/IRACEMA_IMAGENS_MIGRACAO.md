@@ -49,3 +49,15 @@ Pedido do dono: usar no cardápio do Teggly as fotos do cardápio do Goomer (`ir
 - Arquivos antigos (`-ensaio.webp`, `-hd.jpg`) continuam no bucket, sem referência. Limpeza opcional.
 
 Pendente: 90 arquivos `produto-*` (`-ensaio.webp`, `-hd.jpg`, versões pequenas) seguem no bucket sem nenhuma referência em `cardapio_itens`. A exclusão em massa via função temporária foi bloqueada nesta sessão; apagar pelo painel do Supabase (Storage, `tenant-assets`, pasta do tenant) ou autorizar a limpeza.
+
+## Atualização 21/12/2026: cardápio igual ao Goomer (textos e fotos)
+
+Pedido do dono (a gerência do espaço reclamou que títulos e descrições divergiam do cardápio antigo): copiar do Goomer (`iracema.goomer.app/menu`) títulos, descrições e fotos **sem reescrever**, corrigindo só ortografia, acentuação, concordância e pontuação.
+
+- Migration `20261221120000_iracema_cardapio_igual_goomer.sql`: 12 categorias renomeadas e reordenadas como no Goomer; 63 itens com nome e descrição do Goomer; 2 itens novos (Chips de jiló e Costelinha Barbecue, ambos ativos); ordem dos itens igual à do Goomer. Preço, ativo e destaque ficaram para a segunda migration (abaixo).
+- Descrição vazia no Goomer ficou vazia (Porção Pãozinho, Acréscimo de Molho, Caipivodcas, Dose Jack Daniel's, Dose Licor 43). Antes havia textos escritos pela equipe.
+- Fotos: as 27 do Goomer (versão `large`) em `tenant-assets/<tenant>/produto-<id>-goomer2.jpg`, `imagem_url` com `?v=goomer2`. Função temporária `tmp-fotos-goomer-iracema-2` substituída por stub 410 (apagar no painel).
+- Correções feitas sobre o texto do Goomer: Agua→Água, Contra Filé→Contrafilé, Empanada→Empanado (filé), servido/acompanhado→servida/acompanhadas onde o sujeito é feminino ou plural, baunilia→baunilha, Melancita→Melancia, Moscou→Moscow, Caipivokda→Caipivodca, 600ml→600 ml, Antártica→Antarctica, "( a base"→"(à base", "extra virgem"→"extravirgem", "Gin"→"gim" e "Vodka"→"vodca" nas descrições, "Whiskey/whisky Jameson"→"uísque Jameson", maiúsculas no meio de frase, espaços duplos e ponto solto no fim de nomes.
+- Fora do Goomer e mantidos como estavam (inativos): Coxinha de moranga com rabada e Lombo cremoso com Catupiry, no fim da categoria Entradas / Petiscos.
+- Pedido seguinte do dono: o cardápio deve ser **idêntico** ao Goomer, com preços. Migration `20261221130000_iracema_cardapio_precos_ativos_goomer.sql`: Filé Oswaldo Aranha de R$ 139,90 para R$ 119,00 e reativação de Filé Oswaldo Aranha, Filé de Tilápia Empanado, Flor do Norte, Geraldim e Quintal da Jabu (ativos no Goomer). Os outros 58 preços já eram iguais. O Goomer não tem opções ou complementos (todos os produtos têm 1 preço, sem sugestões).
+- Disponibilidade no Goomer: horário 00:00 a 23:59 todos os dias; 23 itens (Cervejas, Drinks / Coquetéis, Doses) marcados como 18+. O Teggly não tem campo de restrição de idade.
