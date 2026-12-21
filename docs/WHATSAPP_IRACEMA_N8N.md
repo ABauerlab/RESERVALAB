@@ -61,6 +61,17 @@ repetir, para restaurar em minutos.
   cadastrado em "Destacar no site" (painel, Atrações) para a ferramenta trazer.
 - `REGRA DE SAUDACAO` no texto do agente (não repetir saudação na mesma conversa).
 - Nós que dependem do telefone usam `$('Extrair mensagem').first().json.telefone`.
+- `Extrair mensagem` lê o texto também de `templateMessage` (botão de anúncio ou link de conversa,
+  campo `hydratedTemplate.hydratedContentText`), legendas de imagem, vídeo e documento, respostas
+  interativas e mensagens embrulhadas (temporária, visualização única, editada). Se o `remoteJid`
+  vier como `@lid`, usa `remoteJidAlt` para achar o telefone real. Também devolve `midia` (true
+  quando o cliente mandou áudio, imagem, vídeo, documento, contato ou localização sem texto) e
+  `tipo`. Figurinha e reação não contam como mídia (não geram resposta).
+- Saída "falso" de `É mensagem válida?` vai para `Midia de cliente?` (e não direto para
+  `Ignorar`). Caminho da mídia: `Midia: checar se IA responde` (gate
+  `ia_whatsapp_deve_responder`) → `Midia: IA pode responder?` → `Midia: resposta fixa` (texto fixo
+  pedindo para escrever, sem IA) → `Midia: avisar dono`. Nenhum cliente real pode cair em
+  `Ignorar` sem resposta: só eco (`fromMe`), grupo, figurinha, reação e conversa pausada.
 
 ## Ferramenta "Consultar eventos em destaque"
 
